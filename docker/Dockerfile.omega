@@ -1,0 +1,44 @@
+# syntax=docker/dockerfile:1.4
+# =============================================================================
+# OMEGA hardened container (README phase 10)
+# Runs the agentic-OS REST API server as a non-root user with only the
+# runtime dependencies the API and security layer need.
+# Build from the repository root:
+#   docker build -f docker/Dockerfile.omega -t agentic-os-omega .
+# Required runtime configuration (environment):
+#   AGENTIC_OS_API_KEYS (or AGENTIC_OS_ADMIN_API_KEYS / AGENTIC_OS_AUDITOR_API_KEYS)
+#   OMEGA_ENCRYPTION_KEY (base64-encoded 32-byte key)
+# =============================================================================
+
+FROM python:3.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+WORKDIR /app
+
+RUN pip install --no-cache-dir \
+    fastapi \
+    uvicorn \
+    pydantic \
+    pyjwt \
+    cryptography \
+    slowapi
+
+COPY api ./api
+COPY engine ./engine
+COPY security ./security
+COPY agentic_os ./agentic_os
+COPY agentic-os.py quickstart.py ./
+
+RUN useradd --create-home --uid 10001 omega \
+    && mkdir -p /app/.omega \
+    && chown -R omega:omega /app
+USER omega
+
+EXPOSE 8080
+
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health')"
+
+CMD ["python", "agentic-os.py", "--serve", "--host", "0.0.0.0", "--port", "8080"]

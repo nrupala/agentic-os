@@ -27,14 +27,14 @@ See [OMEGA_CODE_MANIFEST.md](OMEGA_CODE_MANIFEST.md) for the full specification.
 ## Quick Start
 
 ```bash
-# Run demo
+# Run the subsystem smoke demo (encryption, handoff, RBAC, audit)
 python agentic-os.py --demo
 
 # Run with custom goal
 python agentic-os.py --goal "Build a REST API with authentication"
 
-# Run full agent
-python agentic-os.py
+# Run the REST API server
+python agentic-os.py --serve
 ```
 
 ---
@@ -84,17 +84,17 @@ python agentic-os.py
 | 6 | Self-Developing Intelligence | omega_self_develop.py | OK |
 | 7 | Hierarchical Memory | omega_hierarchical_memory.py | OK |
 | 8 | Vacuum Protocol | omega_vacuum.py | OK |
-| 9 | Systemd Guardian | omega-guardian.service | OK |
-| 10 | Docker Hardening | Dockerfile.omega | OK |
+| 9 | Systemd Guardian | omega-guardian.service | NOT IN REPO |
+| 10 | Docker Hardening | docker/Dockerfile.omega | OK |
 | 11 | Docker Compose | docker-compose.yml | OK |
 | 12 | Self-Evaluation | omega_self_eval.py | OK |
 | 13 | RAG + GAN | omega_rag.py, omega_gan.py | OK |
 | 14 | Zero-Trust Security | omega_vault.py | OK |
 | 15 | RBAC Access | omega_access.py | OK |
 | 16 | Audit Trail | omega_audit.py | OK |
-| 17 | Observability | Loki + Grafana | OK |
+| 17 | Observability | Loki + Grafana | NOT IN REPO (external stack; observability/ holds circuit breaker, health, metrics, tracing modules) |
 | 18 | Alerting | omega_mail.py | OK |
-| 19 | System Recovery | omega_iso_gen.sh | OK |
+| 19 | System Recovery | omega_iso_gen.sh | MISSING (no ISO build tooling exists in this repo) |
 
 ---
 
@@ -120,9 +120,9 @@ python agentic-os.py
 - **GAN**: Generator creates code, Discriminator evaluates quality
 
 ### Security Layer
-- **AES-256-GCM**: At-rest encryption
-- **RBAC**: Role-based access (ADMIN, DEVELOPER, AUDITOR)
-- **Audit Trail**: Tamper-evident JSONL logging
+- **AES-256-GCM**: At-rest encryption of phase outputs and handoffs (`engine/omega_phase_encryptor.py`, `engine/zero_knowledge_handoff.py`). The key comes from the `OMEGA_ENCRYPTION_KEY` environment variable (base64-encoded 32-byte key), or a pre-existing legacy key file written by older versions. No key is hard-coded or auto-generated: with no key configured, encryption calls raise instead of writing plaintext (fail-closed).
+- **RBAC**: Role-based access (ADMIN, DEVELOPER, AUDITOR) in `security/omega_access.py`, enforced on the API server's protected endpoints (`/api/v1/execute`, `/api/v1/validate/{execution_id}`, `/api/v1/status/{execution_id}`, `/api/v1/results/{execution_id}`, `/api/v1/executions`). API keys are configured per role via `AGENTIC_OS_ADMIN_API_KEYS`, `AGENTIC_OS_API_KEYS` and `AGENTIC_OS_AUDITOR_API_KEYS`; an HS256 JWT signed with `JWT_SECRET` is also accepted. Missing or invalid credentials are rejected with HTTP 401, insufficient role with HTTP 403.
+- **Audit Trail**: Tamper-evident JSONL logging in `security/omega_audit.py` — an append-only, SHA-256 hash-chained log (path from `OMEGA_AUDIT_LOG`, default `.omega/audit.jsonl`) written by the API execute and validate paths, verifiable with `verify_chain()`.
 
 ### Observability
 - **Loki**: Log aggregation
@@ -135,27 +135,28 @@ python agentic-os.py
 
 ### Python API
 
+There is no `AgenticOS` class in this repository (`agentic_os/__init__.py`
+is empty). The supported programmatic surface is the REST API served by
+`api/server.py`; every protected endpoint needs an `X-API-Key` header
+carrying a configured key (see Security Layer):
+
 ```python
-from agentic_os import AgenticOS
+import requests
 
-agent = AgenticOS("myproject")
+API = "http://localhost:8080"
+HEADERS = {"X-API-Key": "your-configured-key"}
 
-# Think
-thought = agent.think("Build a REST API")
+# Execute a goal
+response = requests.post(
+    f"{API}/api/v1/execute",
+    json={"goal": "Build a REST API", "request_type": "api"},
+    headers=HEADERS,
+)
+execution_id = response.json()["execution_id"]
 
-# Generate
-code, result = agent.generate("Build a REST API")
-
-# Remember
-agent.remember("lesson", "Always validate input")
-
-# Recall
-memories = agent.recall("validation")
-
-# Status
-status = agent.status()
-
-agent.close()
+# Check status
+status = requests.get(f"{API}/api/v1/status/{execution_id}", headers=HEADERS)
+print(status.json())
 ```
 
 ### CLI
@@ -174,8 +175,11 @@ python agentic-os.py --goal "Build a chatbot" --max 100
 ### Docker
 
 ```bash
-# Full stack
-docker-compose -f docker/docker-compose.yml up --build
+# Full stack (compose file lives at the repository root)
+docker-compose up --build
+
+# Or build the hardened OMEGA image on its own
+docker build -f docker/Dockerfile.omega -t agentic-os-omega .
 
 # Access services
 # Grafana: http://localhost:3000 (omega/omega-secure-123)
@@ -193,6 +197,12 @@ docker-compose -f docker/docker-compose.yml up --build
 | MAX_ATTEMPTS | 50 | Max iterations |
 | LLM_PROVIDER | lmstudio | LLM provider |
 | LLM_API_KEY | - | API key |
+| OMEGA_ENCRYPTION_KEY | - | Base64-encoded 32-byte AES-256 key for phase encryption (fail-closed when unset) |
+| AGENTIC_OS_ADMIN_API_KEYS | - | Comma-separated ADMIN API keys for the REST API |
+| AGENTIC_OS_API_KEYS | - | Comma-separated DEVELOPER API keys for the REST API |
+| AGENTIC_OS_AUDITOR_API_KEYS | - | Comma-separated AUDITOR API keys for the REST API |
+| JWT_SECRET | - | When set, HS256 JWTs signed with it are accepted by the REST API |
+| OMEGA_AUDIT_LOG | .omega/audit.jsonl | Path of the tamper-evident audit log |
 
 ---
 
@@ -200,9 +210,11 @@ docker-compose -f docker/docker-compose.yml up --build
 
 ```
 agentic-OS/
-├── agentic-os.py              # Unified entry point
-├── quickstart.py             # Demo script
-├── entrypoint.py             # Full OMEGA loop
+├── agentic-os.py              # Unified entry point (--goal / --serve / --demo)
+├── quickstart.py             # Subsystem smoke demo
+├── omega_genesis.sh          # Checkout setup (phase 1)
+├── omega_engine.sh           # API server supervisor loop (phase 4)
+├── integration_test.py       # Runs the repo test suite
 │
 ├── engine/
 │   ├── omega_forge.py        # Core recursive engine
@@ -215,19 +227,17 @@ agentic-OS/
 │   └── omega_integrator.py   # Integration hub
 │
 ├── docker/
-│   ├── Dockerfile.omega       # Hardened container
-│   ├── docker-compose.yml    # Full stack
-│   └── omega_engine.sh       # Never-quit loop
+│   └── Dockerfile.omega       # Hardened container
 │
 ├── security/
-│   ├── omega_vault.py       # AES-256-GCM
+│   ├── omega_vault.py       # Encrypted secret store (AES-256-GCM)
 │   ├── omega_access.py       # RBAC
-│   ├── omega_audit.py        # Audit trail
-│   └── omega_mail.py         # Email alerts
+│   ├── omega_audit.py        # Tamper-evident audit trail
+│   ├── omega_mail.py         # Email alerts
+│   └── secrets.py            # Environment-based secrets helpers
 │
-└── observability/
-    ├── loki-config.yaml       # Loki config
-    └── grafana/              # Dashboards
+└── observability/             # Circuit breaker, health, metrics, tracing
+                               # (Loki/Grafana configs are not in this repo)
 ```
 
 ---
@@ -338,9 +348,13 @@ This project is built upon the following open-source research:
 
 ## Status
 
-**ALL 19 PHASES: COMPLETE**
+**Phase status (honest, per the table above):** phases 1–8, 10–16 and 18
+have their named artifacts in this repo. Phase 9 (omega-guardian.service)
+and phase 17 (Loki + Grafana configs) are NOT IN REPO, and phase 19
+(omega_iso_gen.sh) is MISSING — no ISO build tooling exists here.
 
-Run `python integration_test.py` to verify all subsystems.
+Run `python integration_test.py` to verify all subsystems (it runs the
+repo's pytest suite: tests/, agentic_os/omega/tests/, omegacode/tests/).
 
 ---
 

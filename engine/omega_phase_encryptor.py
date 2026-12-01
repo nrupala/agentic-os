@@ -1,13 +1,23 @@
 """
-OMEGA Phase Encryptor - Zero-Trust Encryption for All Phase Outputs
+OMEGA Phase Encryptor - Encryption for Phase Outputs
 =====================================================
 AES-256-GCM encryption for:
 - Generated code files
-- Memory files  
+- Memory files
 - Configuration
 - Any sensitive phase output
 
-Zero-Knowledge: Data encrypted at rest AND in motion.
+Key handling (fail-closed):
+- The AES-256 key comes from the OMEGA_ENCRYPTION_KEY environment
+  variable, holding a base64-encoded 32-byte key.
+- For data written by older versions, a pre-existing phase.key file
+  in the project's encryption directory is still read (it holds the
+  salt followed by the derived key; the final 32 bytes are the key),
+  so previously written payloads remain decryptable.
+- No key is generated, no passphrase is hard-coded, and no key is
+  written to disk by this module. When no key is configured, or the
+  cryptography package is unavailable, every encrypt/decrypt call
+  raises instead of writing or returning plaintext.
 """
 
 import os
@@ -26,11 +36,36 @@ OMEGA_DIR = PROJECT_ROOT / ".omega"
 
 try:
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-    from cryptography.hazmat.primitives import hashes
-    from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
     HAS_CRYPTO = True
 except ImportError:
     HAS_CRYPTO = False
+
+
+class EncryptionKeyError(RuntimeError):
+    """Raised when no usable encryption key is configured."""
+
+
+def _key_from_environment() -> Optional[bytes]:
+    """Return the 32-byte key from OMEGA_ENCRYPTION_KEY, or None when unset.
+
+    The variable must hold a base64-encoded 32-byte key. A set but
+    malformed value raises EncryptionKeyError rather than being
+    silently ignored.
+    """
+    raw = os.getenv("OMEGA_ENCRYPTION_KEY")
+    if raw is None or raw.strip() == "":
+        return None
+    try:
+        key = base64.b64decode(raw.strip(), validate=True)
+    except Exception:
+        raise EncryptionKeyError(
+            "OMEGA_ENCRYPTION_KEY must be a base64-encoded 32-byte key"
+        )
+    if len(key) != 32:
+        raise EncryptionKeyError(
+            "OMEGA_ENCRYPTION_KEY must decode to exactly 32 bytes for AES-256"
+        )
+    return key
 
 
 @dataclass
@@ -77,45 +112,55 @@ class OmegaPhaseEncryptor:
     
     def __init__(self, project: str = "default"):
         """Initialise a OmegaPhaseEncryptor instance. Sets self.project, self.omega_dir, self._key, self.aesgcm.
-        Calls: self.omega_dir.mkdir(), self._get_or_create_key(), self._init_index(), AESGCM().
+        Calls: self.omega_dir.mkdir(), self._load_key(), self._init_index(), AESGCM().
         Parameters: project (str), default 'default'."""
         self.project = project
         self.omega_dir = OMEGA_DIR / "encryptions" / project
         self.omega_dir.mkdir(parents=True, exist_ok=True)
-        
-        self._key = self._get_or_create_key()
-        self.aesgcm = AESGCM(self._key) if HAS_CRYPTO else None
-        
-        self._init_index()
-    
-    def _get_or_create_key(self) -> bytes:
-        """Get or create the phase encryption key."""
-        key_file = self.omega_dir / "phase.key"
 
+        self._key = self._load_key()
+        self.aesgcm = AESGCM(self._key) if (HAS_CRYPTO and self._key) else None
+
+        self._init_index()
+
+    def _load_key(self) -> Optional[bytes]:
+        """Load the phase encryption key without ever creating one.
+
+        Order: the OMEGA_ENCRYPTION_KEY environment variable first,
+        then a pre-existing phase.key file written by an older
+        version (salt followed by the derived key; the final 32
+        bytes are the key). Returns None when no key is configured;
+        encrypt/decrypt calls then fail closed via _require_aesgcm().
+        """
+        env_key = _key_from_environment()
+        if env_key is not None:
+            return env_key
+
+        key_file = self.omega_dir / "phase.key"
         if key_file.exists():
             key_data = key_file.read_bytes()
             if len(key_data) >= 32:
                 return key_data[-32:]
             return key_data
-        
+
+        return None
+
+    def _require_aesgcm(self):
+        """Return the AESGCM cipher, raising when encryption cannot be performed.
+
+        Raises ImportError when the cryptography package is missing
+        and EncryptionKeyError when no key is configured, so callers
+        fail closed instead of handling plaintext.
+        """
         if not HAS_CRYPTO:
-            raise ImportError("cryptography required")
-        
-        try:
-            salt = stdlib_secrets.token_bytes(32)
-        except AttributeError:
-            salt = os.urandom(32)
-        kdf = PBKDF2HMAC(
-            algorithm=hashes.SHA256(),
-            length=32,
-            salt=salt,
-            iterations=480000,
-        )
-        key = kdf.derive(b"omga-zero-knowledge")
-        
-        key_file.write_bytes(salt + key)
-        return key
-    
+            raise ImportError("cryptography library required")
+        if self.aesgcm is None:
+            raise EncryptionKeyError(
+                "No encryption key configured: set OMEGA_ENCRYPTION_KEY "
+                "to a base64-encoded 32-byte key"
+            )
+        return self.aesgcm
+
     def _init_index(self):
         """Initialize encrypted file index."""
         index_file = self.omega_dir / "index.json"
@@ -128,16 +173,15 @@ class OmegaPhaseEncryptor:
     
     def encrypt_string(self, plaintext: str) -> EncryptedPayload:
         """Encrypt string to payload."""
-        if not HAS_CRYPTO:
-            raise ImportError("cryptography library required")
-        
+        cipher = self._require_aesgcm()
+
         try:
             nonce = stdlib_secrets.token_bytes(12)
         except AttributeError:
             nonce = os.urandom(12)
         plaintext_bytes = plaintext.encode('utf-8')
-        
-        ciphertext = self.aesgcm.encrypt(nonce, plaintext_bytes, None)
+
+        ciphertext = cipher.encrypt(nonce, plaintext_bytes, None)
         
         checksum = self._compute_checksum(plaintext_bytes)
         
@@ -151,18 +195,17 @@ class OmegaPhaseEncryptor:
     
     def decrypt_string(self, payload: EncryptedPayload) -> str:
         """Decrypt payload to string."""
-        plaintext = self.aesgcm.decrypt(
-            payload.nonce, 
-            payload.ciphertext, 
+        plaintext = self._require_aesgcm().decrypt(
+            payload.nonce,
+            payload.ciphertext,
             None
         )
         return plaintext.decode('utf-8')
     
     def encrypt_file(self, input_path: Path, output_type: str = "code") -> PhaseFile:
         """Encrypt a file."""
-        if not HAS_CRYPTO:
-            raise ImportError("cryptography library required")
-        
+        self._require_aesgcm()
+
         plaintext = input_path.read_bytes(encoding='utf-8')
         payload = self.encrypt_string(plaintext)
         
@@ -196,10 +239,10 @@ class OmegaPhaseEncryptor:
         data = encrypted_path.read_bytes()
         nonce = data[:12]
         ciphertext = data[12:]
-        
-        plaintext = self.aesgcm.decrypt(nonce, ciphertext, None)
+
+        plaintext = self._require_aesgcm().decrypt(nonce, ciphertext, None)
         return plaintext.decode('utf-8')
-    
+
     def encrypt_code(self, code: str, filename: str) -> Path:
         """Encrypt generated code."""
         payload = self.encrypt_string(code)
@@ -302,8 +345,8 @@ class OmegaPhaseEncryptor:
         data = encrypted_path.read_bytes()
         nonce = data[:12]
         ciphertext = data[12:]
-        
-        plaintext = self.aesgcm.decrypt(nonce, ciphertext, None)
+
+        plaintext = self._require_aesgcm().decrypt(nonce, ciphertext, None)
         actual = self._compute_checksum(plaintext)
         
         return actual == expected
@@ -332,7 +375,7 @@ def decrypt_from_transit(encrypted_b64: str) -> str:
     nonce = data[:12]
     ciphertext = data[12:]
     
-    plaintext = encryptor.aesgcm.decrypt(nonce, ciphertext, None)
+    plaintext = encryptor._require_aesgcm().decrypt(nonce, ciphertext, None)
     return plaintext.decode('utf-8')
 
 

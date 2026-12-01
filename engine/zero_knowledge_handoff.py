@@ -17,6 +17,7 @@ Phase Flow (File-Based):
 
 import os
 import json
+import base64
 import hashlib
 from pathlib import Path
 from typing import Any, Dict, Optional
@@ -73,31 +74,67 @@ class ZeroKnowledgeHandoff:
     
     def __init__(self, project: str = "default"):
         """Initialise a ZeroKnowledgeHandoff instance. Sets self.project, self.omega_dir, self.phase_dir, self._key, self.aesgcm.
-        Calls: self.phase_dir.mkdir(), self._get_or_create_key(), self._init_audit_log(), AESGCM().
+        Calls: self.phase_dir.mkdir(), self._load_key(), self._init_audit_log(), AESGCM().
         Parameters: project (str), default 'default'."""
         self.project = project
         self.omega_dir = OMEGA_DIR
         self.phase_dir = self.omega_dir / "phases" / project
         self.phase_dir.mkdir(parents=True, exist_ok=True)
-        
-        self._key = self._get_or_create_key()
-        self.aesgcm = AESGCM(self._key) if HAS_CRYPTO else None
-        
+
+        self._key = self._load_key()
+        self.aesgcm = AESGCM(self._key) if (HAS_CRYPTO and self._key) else None
+
         self._init_audit_log()
-    
-    def _get_or_create_key(self) -> bytes:
-        """Get or create the handoff encryption key."""
+
+    def _load_key(self) -> Optional[bytes]:
+        """Load the handoff encryption key without ever creating one.
+
+        Order: the OMEGA_ENCRYPTION_KEY environment variable (a
+        base64-encoded 32-byte key, shared with
+        engine/omega_phase_encryptor.py), then a pre-existing
+        handoff.key file written by an older version so previously
+        written phase files remain readable. Returns None when no
+        key is configured; write/read calls then fail closed via
+        _require_aesgcm() instead of writing plaintext.
+        """
+        raw = os.getenv("OMEGA_ENCRYPTION_KEY")
+        if raw and raw.strip():
+            try:
+                key = base64.b64decode(raw.strip(), validate=True)
+            except Exception:
+                raise ValueError(
+                    "OMEGA_ENCRYPTION_KEY must be a base64-encoded 32-byte key"
+                )
+            if len(key) != 32:
+                raise ValueError(
+                    "OMEGA_ENCRYPTION_KEY must decode to exactly 32 bytes for AES-256"
+                )
+            return key
+
         key_file = self.omega_dir / "handoff.key"
         if key_file.exists():
-            return key_file.read_bytes()
-        
+            key_data = key_file.read_bytes()
+            if len(key_data) in (16, 24, 32):
+                return key_data
+
+        return None
+
+    def _require_aesgcm(self):
+        """Return the AESGCM cipher, raising when encryption cannot be performed.
+
+        Raises ImportError when the cryptography package is missing
+        and RuntimeError when no key is configured, so callers fail
+        closed instead of handling plaintext.
+        """
         if not HAS_CRYPTO:
-            raise ImportError("cryptography required for zero-knowledge handoff")
-        
-        key = AESGCM.generate_key(bit_length=256)
-        key_file.write_bytes(key)
-        return key
-    
+            raise ImportError("cryptography library required")
+        if self.aesgcm is None:
+            raise RuntimeError(
+                "No encryption key configured: set OMEGA_ENCRYPTION_KEY "
+                "to a base64-encoded 32-byte key"
+            )
+        return self.aesgcm
+
     def _init_audit_log(self):
         """Initialize handoff audit log."""
         log_file = self.omega_dir / "phase_handover.log"
@@ -121,9 +158,8 @@ class ZeroKnowledgeHandoff:
         Write phase data to encrypted file.
         Returns PhaseSignal for verification.
         """
-        if not HAS_CRYPTO:
-            raise ImportError("cryptography library required")
-        
+        cipher = self._require_aesgcm()
+
         phase_file = self.PHASE_FILES.get(phase_id, f"phase_{phase_id}.enc")
         file_path = self.phase_dir / phase_file
         
@@ -131,7 +167,7 @@ class ZeroKnowledgeHandoff:
         plaintext = json_data.encode('utf-8')
         
         nonce = stdlib_secrets.token_bytes(12)
-        ciphertext = self.aesgcm.encrypt(nonce, plaintext, None)
+        ciphertext = cipher.encrypt(nonce, plaintext, None)
         
         file_path.write_bytes(nonce + ciphertext)
         
@@ -163,9 +199,8 @@ class ZeroKnowledgeHandoff:
         Read phase data from encrypted file.
         Returns None if file doesn't exist.
         """
-        if not HAS_CRYPTO:
-            raise ImportError("cryptography library required")
-        
+        cipher = self._require_aesgcm()
+
         phase_file = self.PHASE_FILES.get(phase_id, f"phase_{phase_id}.enc")
         file_path = self.phase_dir / phase_file
         
@@ -177,7 +212,7 @@ class ZeroKnowledgeHandoff:
         ciphertext = data[12:]
         
         try:
-            plaintext = self.aesgcm.decrypt(nonce, ciphertext, None)
+            plaintext = cipher.decrypt(nonce, ciphertext, None)
         except Exception as e:
             raise ValueError(f"Decryption failed for {phase_id}: {e}")
         
@@ -232,7 +267,7 @@ class ZeroKnowledgeHandoff:
         nonce = data[:12]
         ciphertext = data[12:]
         
-        plaintext = self.aesgcm.decrypt(nonce, ciphertext, None)
+        plaintext = self._require_aesgcm().decrypt(nonce, ciphertext, None)
         actual_checksum = self._compute_checksum(plaintext)
         
         return actual_checksum == expected_checksum

@@ -64,6 +64,8 @@ except ImportError:
     print("[WARNING] PyJWT not installed. Install with: pip install pyjwt")
 
 from engine.bridge import PlanToOmegaBridge
+from security.omega_access import Role, enforce, role_for_api_key
+from security.omega_audit import AuditLog
 
 # ============================================================================
 # Data Models
@@ -322,19 +324,62 @@ if FASTAPI_AVAILABLE:
     
     # API Key authentication dependency
     async def verify_api_key(x_api_key: Optional[str] = Header(None)):
-        """API-key dependency for authenticated endpoints — as implemented, it accepts every request.
+        """Verify the X-API-Key header and return the caller's principal.
 
-        Every branch returns True: when PyJWT is unavailable, when no
-        X-API-Key header is supplied ("Allow unauthenticated for now"),
-        and when a key is supplied (the key is never checked). No
-        credential is verified, so this dependency provides no
-        authentication in its current form.
+        A request is accepted only when one of these holds:
+
+        - the header matches a configured API key (see
+          security/omega_access.py: AGENTIC_OS_ADMIN_API_KEYS,
+          AGENTIC_OS_API_KEYS, AGENTIC_OS_AUDITOR_API_KEYS), or
+        - the header is a valid HS256 JWT signed with the JWT_SECRET
+          environment variable (checked only when PyJWT is installed
+          and JWT_SECRET is configured; the token's role comes from
+          its "role" claim, defaulting to AUDITOR).
+
+        A missing header, an unknown key, an invalid JWT, or a JWT
+        presented when PyJWT is unavailable or no secret is
+        configured is rejected with HTTP 401. Nothing is accepted by
+        default. Returns a principal dict {"subject", "role"}.
         """
-        if not JWT_AVAILABLE:
-            return True  # Skip auth if JWT not available
         if not x_api_key:
-            return True  # Allow unauthenticated for now
-        return True
+            raise HTTPException(status_code=401, detail="Missing X-API-Key header")
+        role = role_for_api_key(x_api_key)
+        if role is not None:
+            return {"subject": "api-key", "role": role}
+        jwt_secret = os.getenv("JWT_SECRET")
+        if jwt_secret and JWT_AVAILABLE and x_api_key.count(".") == 2:
+            try:
+                claims = jwt.decode(x_api_key, jwt_secret, algorithms=["HS256"])
+            except Exception:
+                raise HTTPException(status_code=401, detail="Invalid API key or token")
+            role_claim = claims.get("role")
+            try:
+                token_role = Role(role_claim) if role_claim else Role.AUDITOR
+            except ValueError:
+                token_role = Role.AUDITOR
+            return {"subject": claims.get("sub", "jwt"), "role": token_role}
+        raise HTTPException(status_code=401, detail="Invalid API key or token")
+
+    def require_permission(permission: str):
+        """Build a dependency that verifies the API key and one RBAC permission.
+
+        The returned dependency runs verify_api_key first (HTTP 401 on
+        a missing or invalid credential), then calls
+        security.omega_access.enforce for the named permission (HTTP
+        403 when the caller's role lacks it), and returns the
+        principal dict.
+        """
+        async def dependency(principal: dict = Depends(verify_api_key)):
+            """Check the named permission for an authenticated principal."""
+            try:
+                enforce(principal["role"], permission)
+            except PermissionError:
+                raise HTTPException(
+                    status_code=403,
+                    detail=f"Role {principal['role'].value} lacks permission '{permission}'",
+                )
+            return principal
+        return dependency
     
     @app.get("/")
     async def root():
@@ -354,10 +399,20 @@ if FASTAPI_AVAILABLE:
         }
     
     @app.post("/api/v1/execute", response_model=StatusResponse)
-    async def execute(request: ExecuteRequest):
+    async def execute(request: ExecuteRequest, principal: dict = Depends(require_permission("execute"))):
         """Execute a goal through the agentic-OS pipeline."""
         execution = manager.create_execution(request)
-        
+
+        # Tamper-evident audit record for the execute action.
+        try:
+            AuditLog().append(
+                actor=principal["role"].value,
+                action="execute",
+                details={"execution_id": execution.execution_id, "goal": request.goal},
+            )
+        except Exception as audit_error:
+            print(f"[API] Audit log write failed: {audit_error}")
+
         # Start execution in background
         asyncio.create_task(manager.run_execution(execution.execution_id, request))
         
@@ -371,7 +426,7 @@ if FASTAPI_AVAILABLE:
         )
     
     @app.get("/api/v1/status/{execution_id}", response_model=StatusResponse)
-    async def get_status(execution_id: str):
+    async def get_status(execution_id: str, principal: dict = Depends(require_permission("read"))):
         """Get the status of an execution."""
         execution = manager.get_execution(execution_id)
         if not execution:
@@ -388,7 +443,7 @@ if FASTAPI_AVAILABLE:
         )
     
     @app.get("/api/v1/results/{execution_id}", response_model=ResultsResponse)
-    async def get_results(execution_id: str):
+    async def get_results(execution_id: str, principal: dict = Depends(require_permission("read"))):
         """Get the results of an execution."""
         execution = manager.get_execution(execution_id)
         if not execution:
@@ -410,12 +465,22 @@ if FASTAPI_AVAILABLE:
         )
     
     @app.post("/api/v1/validate/{execution_id}")
-    async def validate(execution_id: str, request: ValidationRequest):
+    async def validate(execution_id: str, request: ValidationRequest, principal: dict = Depends(require_permission("validate"))):
         """Submit user validation for an execution."""
         execution = manager.get_execution(execution_id)
         if not execution:
             raise HTTPException(status_code=404, detail="Execution not found")
         
+        # Tamper-evident audit record for the validate action.
+        try:
+            AuditLog().append(
+                actor=principal["role"].value,
+                action="validate",
+                details={"execution_id": execution_id, "choice": request.choice.value},
+            )
+        except Exception as audit_error:
+            print(f"[API] Audit log write failed: {audit_error}")
+
         # Process validation
         if request.choice == ValidationChoice.ACCEPT:
             await manager.update_status(execution_id, ExecutionStatus.SUCCESS)
@@ -433,7 +498,7 @@ if FASTAPI_AVAILABLE:
         }
     
     @app.get("/api/v1/executions")
-    async def list_executions():
+    async def list_executions(principal: dict = Depends(require_permission("read"))):
         """List all executions."""
         return {
             "executions": [

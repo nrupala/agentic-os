@@ -144,7 +144,7 @@ Startup -> check_resume() ->
 | Integrity | SHA-256 checksums |
 | Availability | File persists if RAM fails |
 | Audit | Handover log tracks all ops |
-| Zero-Knowledge | Data encrypted at rest + in motion |
+| Zero-Knowledge | Phase data encrypted at rest with AES-256-GCM; the key comes from the OMEGA_ENCRYPTION_KEY environment variable (base64-encoded 32-byte key) or a pre-existing legacy key file, and encryption fails closed when no key is configured. Transit encryption is provided only by the encrypt_for_transit/decrypt_from_transit helpers in engine/omega_phase_encryptor.py; inter-service network encryption is not implemented (see Future Enhancements) |
 
 ---
 
