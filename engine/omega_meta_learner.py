@@ -76,6 +76,8 @@ class StrategySelector:
     """Selects best strategy based on meta-learning."""
     
     def __init__(self):
+        """Initialise a StrategySelector instance.
+        Calls: self.load_strategies()."""
         self.strategies: Dict[str, Strategy] = {}
         self.load_strategies()
     
@@ -279,6 +281,9 @@ class RecursiveMetaLearner:
     VERSION = "2.0.0"
     
     def __init__(self, project: str = "omega"):
+        """Initialise a RecursiveMetaLearner instance. Sets self.project, self.db_path, self.strategy_selector, self.max_recursion_depth, self.convergence_threshold.
+        Calls: StrategySelector(), self._init_storage(), self._load_rules().
+        Parameters: project (str), default 'omega'."""
         self.project = project
         self.db_path = f"projects/{project}/state/omega_state.db"
         

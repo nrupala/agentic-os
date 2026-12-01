@@ -25,6 +25,8 @@ class Solution:
     code_snippets: Dict[str, str] = None
     
     def __post_init__(self):
+        """Post init — the __post_init__ special method of Solution.
+        Updates instance state: self.code_snippets."""
         if self.code_snippets is None:
             self.code_snippets = {}
 
@@ -94,11 +96,17 @@ class SelfCorrectingMemory:
     """
     
     def __init__(self):
+        """Initialise a SelfCorrectingMemory instance. Sets self.solutions_file, self.quality_threshold.
+        Calls: self._load_solutions()."""
         self.solutions_file = OUTPUT_DIR / ".solutions_v2.json"
         self.quality_threshold = 0.6
         self.solutions: List[Solution] = self._load_solutions()
         
     def _load_solutions(self) -> List[Solution]:
+        """Load solutions — works through self.solutions_file.exists().
+                Returns: []; [Solution(**s) for s in data].
+                Calls: self.solutions_file.exists(), json.loads(), self.solutions_file.read_text(), Solution().
+        Context: SelfCorrectingMemory in engine/self_correcting_memory.py. First step: if self.solutions_file.exists(): try: data = json.loads(self.solutions."""
         if self.solutions_file.exists():
             try:
                 data = json.loads(self.solutions_file.read_text())
@@ -108,6 +116,9 @@ class SelfCorrectingMemory:
         return []
     
     def _save_solutions(self):
+        """Save solutions — works through self.solutions_file.write_text().
+                Calls: self.solutions_file.write_text(), asdict(), json.dumps().
+        Context: SelfCorrectingMemory in engine/self_correcting_memory.py. First step: data = [asdict(s) for s in self.solutions[-100:]]."""
         data = [asdict(s) for s in self.solutions[-100:]]
         self.solutions_file.write_text(json.dumps(data, indent=2))
     
@@ -205,6 +216,10 @@ class SelfCorrectingMemory:
         print(f"    [Memory] Cleaned: {before} -> {after} solutions")
     
     def _classify_task(self, task: str) -> str:
+        """Classify task — works through task.lower().
+        Returns: 'general'; type_name.
+        Calls: task.lower(), patterns.items(), any().
+        Parameters: task (str)."""
         task_lower = task.lower()
         
         patterns = {
@@ -225,11 +240,19 @@ class SelfCorrectingMemory:
         return "general"
     
     def _extract_keywords(self, task: str) -> List[str]:
+        """Extract keywords — returns [w for w in words if w not in stop][:10].
+        Returns: [w for w in words if w not in stop][:10].
+        Calls: re.findall(), task.lower().
+        Parameters: task (str)."""
         words = re.findall(r'\b\w{4,}\b', task.lower())
         stop = {'this', 'that', 'with', 'from', 'have', 'make', 'also', 'into', 'will', 'using', 'should', 'could', 'build', 'create', 'simple', 'basic'}
         return [w for w in words if w not in stop][:10]
     
     def _extract_snippets(self, code: str) -> Dict[str, str]:
+        """Extract snippets — returns snippets.
+        Returns: snippets.
+        Calls: re.finditer(), replace(), match.start(), min(), len().
+        Parameters: code (str)."""
         snippets = {}
         for match in re.finditer(r'(def \w+\(|class \w+)', code):
             name = match.group(1).replace('(', '').replace(':', '')

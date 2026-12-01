@@ -35,6 +35,8 @@ class ExecutionResult:
 
     @property
     def success(self) -> bool:
+        """Success — returns self.exit_code == 0 and (not self.timed_out) and (self.er....
+        Returns: self.exit_code == 0 and (not self.timed_out) and (self.error is None)."""
         return self.exit_code == 0 and not self.timed_out and self.error is None
 
 
@@ -64,6 +66,9 @@ class SandboxRunner:
         allowed_env_vars: Optional[Set[str]] = None,
         extra_env: Optional[Dict[str, str]] = None,
     ) -> None:
+        """Initialise a SandboxRunner instance. Sets self.base_dir, self.default_timeout_sec, self.allowed_env_vars, self.extra_env.
+        Calls: resolve(), max(), self.base_dir.exists(), self.base_dir.mkdir(), Path.cwd().
+        Parameters: base_dir (Optional[Path]), default None; default_timeout_sec (float), default 30.0; allowed_env_vars (Optional[Set[str]]), default None; extra_env (Optional[Dict[str, str]]), default None."""
         self.base_dir = (base_dir or Path.cwd()).resolve()
         self.default_timeout_sec = max(0.5, default_timeout_sec)
         self.allowed_env_vars = allowed_env_vars or self.SAFE_ENV_PASSTHROUGH

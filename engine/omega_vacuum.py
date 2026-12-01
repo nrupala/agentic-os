@@ -24,6 +24,9 @@ class VacuumProtocol:
     """
     
     def __init__(self, project_path: str):
+        """Initialise a VacuumProtocol instance. Sets self.project_path, self.logs_dir, self.memory_dir, self.trash_dir, self.temp_dir.
+        Calls: Path(), self.logs_dir.mkdir(), self.memory_dir.mkdir(), self.trash_dir.mkdir().
+        Parameters: project_path (str)."""
         self.project_path = Path(project_path)
         self.logs_dir = self.project_path / "logs"
         self.memory_dir = self.project_path / "memory"

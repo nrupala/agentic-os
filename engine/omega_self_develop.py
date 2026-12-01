@@ -14,6 +14,9 @@ from typing import Optional
 
 class SelfDevelopingIntelligence:
     def __init__(self, project_path: str):
+        """Initialise a SelfDevelopingIntelligence instance. Sets self.project_path, self.db_path, self.check_deps_path, self.failure_threshold, self.shadow_mode.
+        Calls: Path().
+        Parameters: project_path (str)."""
         self.project_path = Path(project_path)
         self.db_path = self.project_path / "state" / "omega.db"
         self.check_deps_path = self.project_path.parent.parent / "docker" / "check_deps.py"

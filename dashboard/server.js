@@ -56,6 +56,9 @@ app.use((req, res, next) => {
     next();
 });
 
+/**
+ * Write content to a timestamped log file under LOGS_DIR and return the file path, or null when the write fails.
+ */
 function logToFile(filename, content) {
     const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
     const filepath = path.join(LOGS_DIR, `${filename}_${timestamp}.log`);
@@ -68,6 +71,9 @@ function logToFile(filename, content) {
     }
 }
 
+/**
+ * Build the environment map for spawned commands: copy process.env and, on Windows, refresh PATH, PATHEXT, COMSPEC and SystemRoot from cmd; on other platforms refresh PATH from /bin/sh.
+ */
 function getShellEnv() {
     let env = { ...process.env };
     
@@ -101,6 +107,9 @@ function getShellEnv() {
     return env;
 }
 
+/**
+ * Validate and run a shell command for the dashboard: reject empty or over-length commands, log the command, spawn it in PROJECT_ROOT with a timeout and an output cap, and answer via res.json with success, output, log path, exit code and timeout flag.
+ */
 function executeCommand(command, res) {
     if (!command || typeof command !== 'string') {
         return res.json({ success: false, output: 'Invalid command' });

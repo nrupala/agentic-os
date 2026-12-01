@@ -28,10 +28,16 @@ except ImportError:
 # Mock for PlanToOmegaBridge to avoid actual execution
 class MockPlanToOmegaBridge:
     def __init__(self, execution_id):
+        """Initialise a MockPlanToOmegaBridge instance. Sets self.execution_id.
+        Parameters: execution_id."""
         self.execution_id = execution_id
         
     def execute(self, plan_json, max_iterations=3, interactive=False):
         # Mock successful execution
+        """Execute — returns mock_result.
+        Returns: mock_result.
+        Calls: Mock().
+        Parameters: plan_json; max_iterations, default 3; interactive, default False."""
         mock_result = Mock()
         mock_result.status = ExecutionStatus.SUCCESS
         mock_result.iteration = 1
@@ -46,6 +52,8 @@ class MockPlanToOmegaBridge:
         return mock_result
     
     def close(self):
+        """Close.
+        Body is a placeholder: it does nothing (pass)."""
         pass
 
 

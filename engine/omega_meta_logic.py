@@ -66,6 +66,9 @@ You are bound by the following operational constraints:
 """
     
     def __init__(self, db_path: str = None):
+        """Initialise a MetaCognition instance. Sets self.db_path, self.conn.
+        Calls: self._connect(), self._load_rules(), os.getenv().
+        Parameters: db_path (str), default None."""
         self.db_path = db_path or os.getenv(
             "DB_PATH", 
             f"projects/{os.getenv('PROJECT_NAME', 'default')}/state/omega_state.db"
@@ -290,12 +293,19 @@ Your output MUST be valid JSON with: thought_process, rectified_code, validation
         self.rules = []
     
     def close(self):
+        """Close — works through self.conn.close().
+        Calls: self.conn.close()."""
         self.conn.close()
     
     def __enter__(self):
+        """Enter — the __enter__ special method of MetaCognition.
+        Returns: self."""
         return self
     
     def __exit__(self, exc_type, exc_val, exc_tb):
+        """Exit — the __exit__ special method of MetaCognition.
+        Calls: self.close().
+        Parameters: exc_type; exc_val; exc_tb."""
         self.close()
 
 

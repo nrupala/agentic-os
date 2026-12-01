@@ -33,18 +33,24 @@ from observability.health import (
 
 class TestHealthStatus:
     def test_health_status_values(self):
+        """Test health status values — checks HealthStatus.HEALTHY.value == 'healthy'.
+        Asserts: HealthStatus.HEALTHY.value == 'healthy'; HealthStatus.DEGRADED.value == 'degraded'; HealthStatus.UNHEALTHY.value == 'unhealthy'."""
         assert HealthStatus.HEALTHY.value == "healthy"
         assert HealthStatus.DEGRADED.value == "degraded"
         assert HealthStatus.UNHEALTHY.value == "unhealthy"
         assert HealthStatus.UNKNOWN.value == "unknown"
 
     def test_health_status_is_string(self):
+        """Test health status is string.
+        Asserts: isinstance(HealthStatus.HEALTHY, str); HealthStatus.HEALTHY == 'healthy'."""
         assert isinstance(HealthStatus.HEALTHY, str)
         assert HealthStatus.HEALTHY == "healthy"
 
 
 class TestComponentHealth:
     def test_component_health_creation(self):
+        """Test component health creation — checks health.name == 'test'.
+        Asserts: health.name == 'test'; health.status == HealthStatus.HEALTHY; health.latency_ms == 10.5."""
         health = ComponentHealth(
             name="test",
             status=HealthStatus.HEALTHY,
@@ -61,6 +67,8 @@ class TestComponentHealth:
         assert isinstance(health.timestamp, str)
 
     def test_component_health_to_dict(self):
+        """Test component health to dict.
+        Asserts: result['name'] == 'test'; result['status'] == 'healthy'; result['latency_ms'] == 10.0."""
         health = ComponentHealth(
             name="test",
             status=HealthStatus.HEALTHY,
@@ -75,6 +83,8 @@ class TestComponentHealth:
         assert "timestamp" in result
 
     def test_component_health_default_values(self):
+        """Test component health default values.
+        Asserts: health.latency_ms == 0.0; health.message == ''; health.details == {}."""
         health = ComponentHealth(name="test", status=HealthStatus.HEALTHY)
         
         assert health.latency_ms == 0.0
@@ -85,6 +95,9 @@ class TestComponentHealth:
 class TestSystemHealthCheck:
     @pytest.mark.asyncio
     async def test_system_health_check_returns_healthy(self):
+        """Test system health check returns healthy.
+        Asserts: result.name == 'system'; result.status == HealthStatus.HEALTHY; 'cpu_percent' in result.details.
+        Runs as a coroutine (async)."""
         check = SystemHealthCheck("system")
         
         with patch('psutil.cpu_percent', return_value=50.0):
@@ -100,6 +113,9 @@ class TestSystemHealthCheck:
 
     @pytest.mark.asyncio
     async def test_system_health_check_returns_degraded_high_resources(self):
+        """Test system health check returns degraded high resources.
+        Asserts: result.status == HealthStatus.DEGRADED.
+        Runs as a coroutine (async)."""
         check = SystemHealthCheck("system")
         
         with patch('psutil.cpu_percent', return_value=95.0):
@@ -112,6 +128,9 @@ class TestSystemHealthCheck:
 
     @pytest.mark.asyncio
     async def test_system_health_check_handles_exception(self):
+        """Test system health check handles exception.
+        Asserts: result.status == HealthStatus.UNHEALTHY; 'Mock error' in result.message.
+        Runs as a coroutine (async)."""
         check = SystemHealthCheck("system")
         
         with patch('psutil.cpu_percent', side_effect=Exception("Mock error")):
@@ -124,6 +143,9 @@ class TestSystemHealthCheck:
 class TestProcessHealthCheck:
     @pytest.mark.asyncio
     async def test_process_health_check_returns_healthy(self):
+        """Test process health check returns healthy.
+        Asserts: result.name == 'process'; result.status == HealthStatus.HEALTHY; result.details['pid'] == 12345.
+        Runs as a coroutine (async)."""
         check = ProcessHealthCheck("process")
         
         mock_process = Mock()
@@ -146,10 +168,14 @@ class TestProcessHealthCheck:
 
 class TestHealthMonitor:
     def test_health_monitor_creation(self):
+        """Test health monitor creation — checks monitor.checks == [].
+        Asserts: monitor.checks == []."""
         monitor = HealthMonitor()
         assert monitor.checks == []
 
     def test_register_check(self):
+        """Test register check — checks len(monitor.checks) == 1.
+        Asserts: len(monitor.checks) == 1; monitor.checks[0].name == 'test'."""
         monitor = HealthMonitor()
         check = SystemHealthCheck("test")
         monitor.register_check(check)
@@ -157,6 +183,8 @@ class TestHealthMonitor:
         assert monitor.checks[0].name == "test"
 
     def test_register_default_checks(self):
+        """Test register default checks — checks len(monitor.checks) == 4.
+        Asserts: len(monitor.checks) == 4; 'system' in names; 'process' in names."""
         monitor = HealthMonitor()
         monitor._register_default_checks()
         assert len(monitor.checks) == 4
@@ -168,6 +196,9 @@ class TestHealthMonitor:
 
     @pytest.mark.asyncio
     async def test_check_all_returns_summary(self):
+        """Test check all returns summary.
+        Asserts: 'status' in result; 'timestamp' in result; 'components' in result.
+        Runs as a coroutine (async)."""
         monitor = HealthMonitor()
         
         check = SystemHealthCheck()
@@ -183,6 +214,9 @@ class TestHealthMonitor:
 
     @pytest.mark.asyncio
     async def test_check_all_calculates_overall_status_healthy(self):
+        """Test check all calculates overall status healthy.
+        Asserts: result['status'] in ['healthy', 'degraded', 'unhealthy'].
+        Runs as a coroutine (async)."""
         monitor = HealthMonitor()
         
         check = SystemHealthCheck()
@@ -193,6 +227,9 @@ class TestHealthMonitor:
 
     @pytest.mark.asyncio
     async def test_check_all_calculates_overall_status_degraded(self):
+        """Test check all calculates overall status degraded.
+        Asserts: result['status'] in ['healthy', 'degraded', 'unhealthy'].
+        Runs as a coroutine (async)."""
         monitor = HealthMonitor()
         
         check1 = SystemHealthCheck()
@@ -206,6 +243,9 @@ class TestHealthMonitor:
 
     @pytest.mark.asyncio
     async def test_check_all_calculates_overall_status_unhealthy(self):
+        """Test check all calculates overall status unhealthy.
+        Asserts: result['status'] in ['healthy', 'degraded', 'unhealthy'].
+        Runs as a coroutine (async)."""
         monitor = HealthMonitor()
         
         check = SystemHealthCheck()
@@ -218,6 +258,9 @@ class TestHealthMonitor:
 class TestHealthCheckTimedCheck:
     @pytest.mark.asyncio
     async def test_timed_check_completes_quickly(self):
+        """Test timed check completes quickly.
+        Asserts: result.latency_ms < 1000.
+        Runs as a coroutine (async)."""
         check = SystemHealthCheck()
         
         result = await check._timed_check()
@@ -226,6 +269,9 @@ class TestHealthCheckTimedCheck:
 
     @pytest.mark.asyncio
     async def test_timed_check_timeout(self):
+        """Test timed check timeout — checks result.status == HealthStatus.UNHEALTHY.
+        Asserts: result.status == HealthStatus.UNHEALTHY.
+        Runs as a coroutine (async)."""
         check = SystemHealthCheck()
         
         with patch.object(check, 'check', side_effect=asyncio.TimeoutError()):
@@ -237,23 +283,35 @@ class TestHealthCheckTimedCheck:
 class TestHealthEndpointFunctions:
     @pytest.mark.asyncio
     async def test_basic_health(self):
+        """Test basic health — checks result['status'] == 'healthy'.
+        Asserts: result['status'] == 'healthy'; 'timestamp' in result.
+        Runs as a coroutine (async)."""
         result = await basic_health()
         assert result["status"] == "healthy"
         assert "timestamp" in result
 
     @pytest.mark.asyncio
     async def test_liveness_probe(self):
+        """Test liveness probe — checks result['status'] == 'alive'.
+        Asserts: result['status'] == 'alive'; 'timestamp' in result.
+        Runs as a coroutine (async)."""
         result = await liveness_probe()
         assert result["status"] == "alive"
         assert "timestamp" in result
 
     @pytest.mark.asyncio
     async def test_readiness_probe_when_ready(self):
+        """Test readiness probe when ready.
+        Asserts: result['status'] == 'ready'.
+        Runs as a coroutine (async)."""
         result = await readiness_probe()
         assert result["status"] == "ready"
 
     @pytest.mark.asyncio
     async def test_detailed_health(self):
+        """Test detailed health — checks 'status' in result.
+        Asserts: 'status' in result; 'components' in result.
+        Runs as a coroutine (async)."""
         result = await detailed_health()
         assert "status" in result
         assert "components" in result

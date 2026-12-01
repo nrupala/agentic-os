@@ -27,6 +27,9 @@ class HierarchicalMemory:
     """
     
     def __init__(self, project_path: str):
+        """Initialise a HierarchicalMemory instance. Sets self.project_path, self.memory_dir, self.session_state, self.long_term, self.daily_logs.
+        Calls: Path(), self._ensure_structure().
+        Parameters: project_path (str)."""
         self.project_path = Path(project_path)
         self.memory_dir = self.project_path / "memory"
         self.session_state = self.memory_dir / "SESSION-STATE.md"
@@ -47,6 +50,9 @@ class HierarchicalMemory:
             self.long_term.write_text(self._default_long_term())
     
     def _default_session(self) -> str:
+        """Default session — returns f'# OMEGA Session State\n**Started:** {datetime.now().iso....
+        Returns: f'# OMEGA Session State\n**Started:** {datetime.now().isoformat()}\n**Status:** ACTIV....
+        Calls: isoformat(), datetime.now()."""
         return f"""# OMEGA Session State
 **Started:** {datetime.now().isoformat()}
 **Status:** ACTIVE
@@ -64,6 +70,8 @@ class HierarchicalMemory:
 """
     
     def _default_long_term(self) -> str:
+        """Default long term — returns '# OMEGA Long-Term Memory\n**Last Updated:** {datetime.no....
+        Returns: '# OMEGA Long-Term Memory\n**Last Updated:** {datetime.now().isoformat()}\n\n## Core ...."""
         return """# OMEGA Long-Term Memory
 **Last Updated:** {datetime.now().isoformat()}
 

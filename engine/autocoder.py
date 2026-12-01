@@ -27,6 +27,9 @@ for path in ["llama-cli", "C:/Users/HomeUser/.local/bin/llama-cli.exe",
         break
 
 def find_model() -> Optional[str]:
+    """Find model — returns str(p).
+    Returns: str(p).
+    Calls: rglob(), Path(), p.exists(), str(), lower()."""
     search_paths = [
         Path("C:/Users/HomeUser/.lmstudio/models/Qwen/Qwen2.5-Coder-7B-Instruct-GGUF/qwen2.5-coder-7b-instruct-q4_k_m.gguf"),
         Path("C:/Users/HomeUser/.lmstudio/models/bartowski/Qwen_Qwen3-Coder-Next-GGUF/Qwen_Qwen3-Coder-Next-imatrix.gguf"),
@@ -43,10 +46,17 @@ MODEL_PATH = find_model()
 
 class LLMInterface:
     def __init__(self):
+        """Initialise a LLMInterface instance. Sets self.model_path, self.llama_cli."""
         self.model_path = MODEL_PATH
         self.llama_cli = LLAMA_CLI
         
     async def generate(self, prompt: str, max_tokens: int = 4096, temp: float = 0.3) -> str:
+        """Generate — works through prompt_file.write_text().
+        Returns: ''; self._clean_output(result.stdout).
+        Side effects: a subprocess.
+        Calls: prompt_file.write_text(), subprocess.run(), prompt_file.unlink(), str(), self._clean_output().
+        Parameters: prompt (str); max_tokens (int), default 4096; temp (float), default 0.3.
+        Runs as a coroutine (async)."""
         if not self.model_path or not self.llama_cli:
             print("    [LLM] No model available, using templates")
             return ""
@@ -81,6 +91,10 @@ class LLMInterface:
         return ""
     
     def _clean_output(self, output: str) -> str:
+        """Clean output — works through output.split().
+        Returns: output[:5000]; '\n'.join(code_lines).
+        Calls: output.split(), startswith(), join(), code_lines.append(), any().
+        Parameters: output (str)."""
         lines = output.split('\n')
         code_lines = []
         in_code = False
@@ -100,13 +114,22 @@ class LLMInterface:
         return output[:5000]
     
     def is_available(self) -> bool:
+        """Is available — returns bool(self.model_path and self.llama_cli).
+        Returns: bool(self.model_path and self.llama_cli).
+        Calls: bool()."""
         return bool(self.model_path and self.llama_cli)
 
 class CodebaseReader:
     def __init__(self, root: Path):
+        """Initialise a CodebaseReader instance. Sets self.root.
+        Parameters: root (Path)."""
         self.root = root
         
     def get_context(self, max_files: int = 50) -> Dict:
+        """Get context — returns {'project_name': self.root.name, 'files': files[:max_file....
+        Returns: {'project_name': self.root.name, 'files': files[:max_files], 'has_flask': any(('flask....
+        Calls: self.root.rglob(), any(), files.append(), str(), lower().
+        Parameters: max_files (int), default 50."""
         files = []
         patterns = ["*.py", "*.js", "*.ts"]
         ignore = {".git", "node_modules", "__pycache__", ".venv", ".paradise"}
@@ -125,6 +148,9 @@ class CodebaseReader:
 
 class AutoCoder:
     def __init__(self, root: Optional[Path] = None):
+        """Initialise a AutoCoder instance. Sets self.root, self.reader, self.llm.
+        Calls: CodebaseReader(), LLMInterface().
+        Parameters: root (Optional[Path]), default None."""
         self.root = root or PROJECT_ROOT
         self.reader = CodebaseReader(self.root)
         self.llm = LLMInterface()
@@ -156,6 +182,10 @@ class AutoCoder:
         return code, self.llm.is_available()
     
     def _build_prompt(self, task: str, language: str, context: Dict) -> str:
+        """Build prompt — returns prompt.
+        Returns: prompt.
+        Calls: context.get().
+        Parameters: task (str); language (str); context (Dict)."""
         framework_note = ""
         if context.get("has_fastapi"):
             framework_note = "Use FastAPI since the project already has FastAPI."
@@ -523,6 +553,11 @@ main().catch(console.error);
 
 
 async def autocode(task: str, language: str = "python") -> str:
+    """Autocode — returns code.
+    Returns: code.
+    Calls: AutoCoder(), coder.code().
+    Parameters: task (str); language (str), default 'python'.
+    Runs as a coroutine (async)."""
     coder = AutoCoder()
     code, _ = await coder.code(task, language)
     return code

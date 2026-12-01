@@ -72,6 +72,9 @@ class ZeroKnowledgeHandoff:
     }
     
     def __init__(self, project: str = "default"):
+        """Initialise a ZeroKnowledgeHandoff instance. Sets self.project, self.omega_dir, self.phase_dir, self._key, self.aesgcm.
+        Calls: self.phase_dir.mkdir(), self._get_or_create_key(), self._init_audit_log(), AESGCM().
+        Parameters: project (str), default 'default'."""
         self.project = project
         self.omega_dir = OMEGA_DIR
         self.phase_dir = self.omega_dir / "phases" / project

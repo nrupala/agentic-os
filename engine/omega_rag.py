@@ -17,6 +17,9 @@ class OmegaRAG:
     """
     
     def __init__(self, project_path: str):
+        """Initialise a OmegaRAG instance. Sets self.project_path, self.memory_file, self.index_file.
+        Calls: Path(), self._ensure_memory(), self._build_index().
+        Parameters: project_path (str)."""
         self.project_path = Path(project_path)
         self.memory_file = self.project_path / "memory" / "MEMORY.md"
         self.index_file = self.project_path / "state" / "rag_index.json"

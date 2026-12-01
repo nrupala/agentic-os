@@ -73,6 +73,9 @@ class DockerRuntime:
     """Docker runtime for containerized execution."""
 
     def __init__(self, project_path: Optional[str] = None):
+        """Initialise a DockerRuntime instance. Sets self.project_path, self._connected.
+        Calls: Path(), Path.cwd().
+        Parameters: project_path (Optional[str]), default None."""
         self.project_path = Path(project_path) if project_path else Path.cwd()
         self.containers: Dict[str, Container] = {}
         self.images: Dict[str, Image] = {}
@@ -526,6 +529,8 @@ class SandboxExecutor:
     """Execute code in isolated Docker sandbox."""
 
     def __init__(self, runtime: DockerRuntime):
+        """Initialise a SandboxExecutor instance. Sets self.runtime.
+        Parameters: runtime (DockerRuntime)."""
         self.runtime = runtime
 
     async def execute_python(

@@ -153,6 +153,8 @@ class CodebaseExplorer:
     """Phase 1: Explore - Understand the codebase"""
     
     def __init__(self):
+        """Initialise a CodebaseExplorer instance. Sets self.structure.
+        Calls: set(), defaultdict()."""
         self.structure = {
             "languages": set(),
             "frameworks": set(),
@@ -221,6 +223,9 @@ class CodebaseExplorer:
         return self.structure
     
     def get_summary(self):
+        """Get summary — returns f'\n**Languages**: {', '.join(sorted(s['languages'])) or ....
+        Returns: f'\n**Languages**: {', '.join(sorted(s['languages'])) or 'None detected'}\n**Framewor....
+        Calls: sum(), len(), join(), sorted(), values()."""
         s = self.structure
         return f"""
 **Languages**: {', '.join(sorted(s['languages'])) or 'None detected'}
@@ -278,11 +283,17 @@ class TaskAnalyzer:
     }
     
     def __init__(self, prompt):
+        """Initialise a TaskAnalyzer instance. Sets self.prompt, self.prompt_lower, self.detected_type.
+        Calls: prompt.lower(), self._detect_type().
+        Parameters: prompt."""
         self.prompt = prompt
         self.prompt_lower = prompt.lower()
         self.detected_type = self._detect_type()
     
     def _detect_type(self):
+        """Detect type — returns max(scores, key=scores.get) if scores and max(scores.valu....
+        Returns: max(scores, key=scores.get) if scores and max(scores.values()) > 0 else 'general'.
+        Calls: self.REQUEST_PATTERNS.items(), sum(), max(), scores.values()."""
         scores = {}
         for req_type, config in self.REQUEST_PATTERNS.items():
             score = sum(1 for kw in config["keywords"] if kw in self.prompt_lower)
@@ -290,6 +301,9 @@ class TaskAnalyzer:
         return max(scores, key=scores.get) if scores and max(scores.values()) > 0 else "general"
     
     def get_config(self):
+        """Get config — returns self.REQUEST_PATTERNS.get(self.detected_type, {'keywords'....
+        Returns: self.REQUEST_PATTERNS.get(self.detected_type, {'keywords': [], 'steps': ['analyze', '....
+        Calls: self.REQUEST_PATTERNS.get()."""
         return self.REQUEST_PATTERNS.get(self.detected_type,
             {"keywords": [], "steps": ["analyze", "implement", "test"]})
 
@@ -298,6 +312,9 @@ class Planner:
     """Phase 3: Generate implementation plan"""
     
     def __init__(self, prompt, explorer, analyzer):
+        """Initialise a Planner instance. Sets self.prompt, self.prompt_lower, self.explorer, self.analyzer, self.timestamp.
+        Calls: prompt.lower(), strftime(), datetime.now().
+        Parameters: prompt; explorer; analyzer."""
         self.prompt = prompt
         self.prompt_lower = prompt.lower()
         self.explorer = explorer
@@ -305,6 +322,9 @@ class Planner:
         self.timestamp = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
     
     def generate(self):
+        """Generate — returns plan.
+        Returns: plan.
+        Calls: enumerate(), self._suggest_new_files(), self._suggest_modify_files(), self.explorer.get_summary(), self._extract_features()."""
         s = self.explorer.structure
         plan = f"""# 📋 Implementation Plan
 
@@ -395,6 +415,9 @@ Database: {', '.join(list(s['databases'])[:2]) or 'SQLite/PostgreSQL'}
         return plan
     
     def _extract_features(self):
+        """Extract features — returns f'Based on: "{self.prompt}"\n\n**Core Action**: {(' + '.j....
+        Returns: f'Based on: "{self.prompt}"\n\n**Core Action**: {(' + '.join(set(actions)) if actions....
+        Calls: re.findall(), join(), set()."""
         actions = re.findall(r'\b(add|create|build|implement|make|generate)\s+\w+', self.prompt_lower)
         return f"""Based on: "{self.prompt}"
 
@@ -402,9 +425,17 @@ Database: {', '.join(list(s['databases'])[:2]) or 'SQLite/PostgreSQL'}
 """
     
     def _format_step_name(self, step):
+        """Format step name — returns ' '.join((word.capitalize() for word in step.split('_'))).
+        Returns: ' '.join((word.capitalize() for word in step.split('_'))).
+        Calls: join(), word.capitalize(), step.split().
+        Parameters: step."""
         return ' '.join(word.capitalize() for word in step.split('_'))
     
     def _get_step_details(self, step):
+        """Get step details — returns details.get(step, '- Implement the change\n- Test thoroug....
+        Returns: details.get(step, '- Implement the change\n- Test thoroughly').
+        Calls: details.get().
+        Parameters: step."""
         details = {
             "requirement_analysis": "- Understand user needs\n- Define acceptance criteria\n- Identify edge cases",
             "architecture_design": "- Design file structure\n- Define interfaces\n- Plan data flow",
@@ -448,6 +479,9 @@ Database: {', '.join(list(s['databases'])[:2]) or 'SQLite/PostgreSQL'}
         return details.get(step, "- Implement the change\n- Test thoroughly")
     
     def _suggest_new_files(self):
+        """Suggest new files — returns '\n'.join((f'- `{f}`' for f in set(files))).
+        Returns: '\n'.join((f'- `{f}`' for f in set(files))).
+        Calls: files.extend(), join(), set()."""
         files = []
         s = self.explorer.structure
         
@@ -464,11 +498,17 @@ Database: {', '.join(list(s['databases'])[:2]) or 'SQLite/PostgreSQL'}
         return '\n'.join(f"- `{f}`" for f in set(files))
     
     def _suggest_modify_files(self):
+        """Suggest modify files — returns '\n'.join((f'- `{f}`' for f in files)) if files else '- N....
+        Returns: '\n'.join((f'- `{f}`' for f in files)) if files else '- No existing files to modify'.
+        Calls: join()."""
         files = self.explorer.structure["key_files"][:5]
         return '\n'.join(f"- `{f}`" for f in files) if files else "- No existing files to modify"
 
 
 def main():
+    """Main — works through join().
+    Side effects: file I/O.
+    Calls: join(), CodebaseExplorer(), explorer.scan(), TaskAnalyzer(), Planner()."""
     if len(sys.argv) < 2:
         print("Usage: planner '<prompt>'")
         print("\nSupported Types:")

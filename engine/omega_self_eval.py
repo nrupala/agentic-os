@@ -20,6 +20,9 @@ except ImportError:
 
 class SelfEvaluationReporting:
     def __init__(self, project_path: str):
+        """Initialise a SelfEvaluationReporting instance. Sets self.project_path, self.eval_dir.
+        Calls: Path(), self.eval_dir.mkdir().
+        Parameters: project_path (str)."""
         self.project_path = Path(project_path)
         self.eval_dir = self.project_path / "self-eval-logs"
         self.eval_dir.mkdir(parents=True, exist_ok=True)

@@ -21,6 +21,8 @@ class JsonPrettyTool(BaseTool):
     """Format a JSON string with indentation and sorted keys."""
 
     def __init__(self) -> None:
+        """Initialise a JsonPrettyTool instance.
+        Calls: __init__(), super()."""
         super().__init__(
             name="json_pretty",
             description="Format a JSON string with indentation and sorted keys.",
@@ -28,6 +30,10 @@ class JsonPrettyTool(BaseTool):
         )
 
     def execute(self, text: str, indent: int = 2, **kwargs: Any) -> ToolResult:
+        """Execute — works through isinstance().
+        Returns: ToolResult.fail("Parameter 'text' must be a string."); ToolResult.fail("Parameter 'indent' must be an integer."); ToolResult.ok(formatted).
+        Calls: isinstance(), ToolResult.fail(), json.loads(), json.dumps(), ToolResult.ok().
+        Parameters: text (str); indent (int), default 2; **kwargs (Any)."""
         if not isinstance(text, str):
             return ToolResult.fail("Parameter 'text' must be a string.")
         if not isinstance(indent, int) or isinstance(indent, bool):
@@ -44,6 +50,8 @@ class JsonQueryTool(BaseTool):
     """Query a JSON string using dot-separated keys and list index syntax."""
 
     def __init__(self) -> None:
+        """Initialise a JsonQueryTool instance.
+        Calls: __init__(), super()."""
         super().__init__(
             name="json_query",
             description="Query a JSON string using dot-separated keys and list indices.",
@@ -51,6 +59,10 @@ class JsonQueryTool(BaseTool):
         )
 
     def execute(self, text: str, path: str = "", **kwargs: Any) -> ToolResult:
+        """Execute — works through path.strip().
+        Returns: ToolResult.ok(curr); ToolResult.fail("Parameter 'text' must be a string."); ToolResult.fail("Parameter 'path' must be a string.").
+        Calls: path.strip(), len(), ToolResult.ok(), isinstance(), ToolResult.fail().
+        Parameters: text (str); path (str), default ''; **kwargs (Any)."""
         if not isinstance(text, str):
             return ToolResult.fail("Parameter 'text' must be a string.")
         if not isinstance(path, str):
@@ -111,6 +123,8 @@ class CsvToJsonTool(BaseTool):
     """Convert CSV-formatted text into a list of dictionaries."""
 
     def __init__(self) -> None:
+        """Initialise a CsvToJsonTool instance.
+        Calls: __init__(), super()."""
         super().__init__(
             name="csv_to_json",
             description="Convert CSV formatted text into a list of dictionaries.",
@@ -118,6 +132,10 @@ class CsvToJsonTool(BaseTool):
         )
 
     def execute(self, text: str, **kwargs: Any) -> ToolResult:
+        """Execute — works through isinstance().
+        Returns: ToolResult.fail("Parameter 'text' must be a string."); ToolResult.ok(result); ToolResult.fail(f'Failed to parse CSV: {exc}').
+        Calls: isinstance(), ToolResult.fail(), csv.DictReader(), ToolResult.ok(), io.StringIO().
+        Parameters: text (str); **kwargs (Any)."""
         if not isinstance(text, str):
             return ToolResult.fail("Parameter 'text' must be a string.")
         try:
@@ -132,6 +150,8 @@ class JsonToCsvTool(BaseTool):
     """Convert a JSON array of flat objects into CSV formatted text."""
 
     def __init__(self) -> None:
+        """Initialise a JsonToCsvTool instance.
+        Calls: __init__(), super()."""
         super().__init__(
             name="json_to_csv",
             description="Convert a JSON array of flat objects into CSV formatted text.",
@@ -139,6 +159,10 @@ class JsonToCsvTool(BaseTool):
         )
 
     def execute(self, text: str, **kwargs: Any) -> ToolResult:
+        """Execute — works through enumerate().
+        Returns: ToolResult.fail("Parameter 'text' must be a string."); ToolResult.fail('JSON data must be an array of objects.'); ToolResult.fail('JSON array cannot be empty.').
+        Calls: enumerate(), list(), io.StringIO(), isinstance(), ToolResult.fail().
+        Parameters: text (str); **kwargs (Any)."""
         if not isinstance(text, str):
             return ToolResult.fail("Parameter 'text' must be a string.")
 
@@ -179,6 +203,8 @@ class TimestampConvertTool(BaseTool):
     """Convert between Unix epoch timestamps and ISO 8601 strings."""
 
     def __init__(self) -> None:
+        """Initialise a TimestampConvertTool instance.
+        Calls: __init__(), super()."""
         super().__init__(
             name="timestamp_convert",
             description="Convert between Unix epoch timestamps and ISO 8601 strings.",
@@ -191,6 +217,10 @@ class TimestampConvertTool(BaseTool):
         iso: Optional[Any] = None,
         **kwargs: Any,
     ) -> ToolResult:
+        """Execute — works through ToolResult.fail().
+        Returns: ToolResult.fail("Exactly one of 'timestamp' or 'iso' must be provided."); ToolResult.fail("Parameter 'iso' must be a string."); ToolResult.ok(dt.timestamp()).
+        Calls: ToolResult.fail(), isinstance(), datetime.datetime.fromisoformat(), ToolResult.ok(), datetime.datetime.fromtimestamp().
+        Parameters: timestamp (Optional[Any]), default None; iso (Optional[Any]), default None; **kwargs (Any)."""
         has_ts = timestamp is not None
         has_iso = iso is not None
 
@@ -221,6 +251,8 @@ class DateDiffTool(BaseTool):
     """Calculates the difference between two ISO-formatted date or datetime strings."""
 
     def __init__(self) -> None:
+        """Initialise a DateDiffTool instance.
+        Calls: __init__(), super()."""
         super().__init__(
             name="date_diff",
             description="Calculate the difference between two ISO-formatted date or datetime strings.",
@@ -228,6 +260,10 @@ class DateDiffTool(BaseTool):
         )
 
     def execute(self, start: str, end: str) -> ToolResult:
+        """Execute — works through datetime.datetime.fromisoformat().
+        Returns: ToolResult.ok({'days': delta.days, 'seconds': delta.seconds, 'total_seconds': delta.t...; ToolResult.fail('Both start and end must be strings.'); ToolResult.fail(f'Failed to calculate date difference: {e}').
+        Calls: datetime.datetime.fromisoformat(), ToolResult.ok(), ToolResult.fail(), start_dt.replace(), end_dt.replace().
+        Parameters: start (str); end (str)."""
         try:
             if not isinstance(start, str) or not isinstance(end, str):
                 return ToolResult.fail("Both start and end must be strings.")
@@ -254,6 +290,8 @@ class UuidGenerateTool(BaseTool):
     """Generates a random UUID version 4."""
 
     def __init__(self) -> None:
+        """Initialise a UuidGenerateTool instance.
+        Calls: __init__(), super()."""
         super().__init__(
             name="uuid_generate",
             description="Generates a random UUIDv4 string.",
@@ -261,6 +299,10 @@ class UuidGenerateTool(BaseTool):
         )
 
     def execute(self, **kwargs: Any) -> ToolResult:
+        """Execute — returns ToolResult.ok(str(uuid.uuid4())).
+        Returns: ToolResult.ok(str(uuid.uuid4())).
+        Calls: ToolResult.ok(), str(), uuid.uuid4().
+        Parameters: **kwargs (Any)."""
         return ToolResult.ok(str(uuid.uuid4()))
 
 
@@ -268,6 +310,8 @@ class RandomTokenTool(BaseTool):
     """Generates a cryptographically secure random hexadecimal token."""
 
     def __init__(self) -> None:
+        """Initialise a RandomTokenTool instance.
+        Calls: __init__(), super()."""
         super().__init__(
             name="random_token",
             description="Generates a cryptographically secure random hex token.",
@@ -275,6 +319,10 @@ class RandomTokenTool(BaseTool):
         )
 
     def execute(self, nbytes: int = 16, **kwargs: Any) -> ToolResult:
+        """Execute — works through ToolResult.ok().
+        Returns: ToolResult.ok(secrets.token_hex(nbytes)); ToolResult.fail("'nbytes' must be an integer."); ToolResult.fail("'nbytes' must be a positive integer <= 256.").
+        Calls: ToolResult.ok(), isinstance(), ToolResult.fail(), secrets.token_hex().
+        Parameters: nbytes (int), default 16; **kwargs (Any)."""
         if not isinstance(nbytes, int) or isinstance(nbytes, bool):
             return ToolResult.fail("'nbytes' must be an integer.")
         if nbytes <= 0 or nbytes > 256:
@@ -305,6 +353,8 @@ class UnitConvertTool(BaseTool):
     _TEMP: set[str] = {"c", "f", "k"}
 
     def __init__(self) -> None:
+        """Initialise a UnitConvertTool instance.
+        Calls: __init__(), super()."""
         super().__init__(
             name="unit_convert",
             description="Converts numerical values between length, mass, or temperature units.",
@@ -312,6 +362,10 @@ class UnitConvertTool(BaseTool):
         )
 
     def execute(self, value: float, from_unit: str, to_unit: str, **kwargs: Any) -> ToolResult:
+        """Execute — works through lower().
+        Returns: ToolResult.fail(f"Cannot convert between incompatible units: '{f}' and '{t}'."); ToolResult.fail("'value' must be a number."); ToolResult.fail("'from_unit' and 'to_unit' must be strings.").
+        Calls: lower(), float(), ToolResult.fail(), isinstance(), ToolResult.ok().
+        Parameters: value (float); from_unit (str); to_unit (str); **kwargs (Any)."""
         if not isinstance(value, (int, float)) or isinstance(value, bool):
             return ToolResult.fail("'value' must be a number.")
         if not isinstance(from_unit, str) or not isinstance(to_unit, str):
@@ -357,6 +411,8 @@ class MathEvalTool(BaseTool):
     """Safely evaluates a basic mathematical expression using AST parsing."""
 
     def __init__(self) -> None:
+        """Initialise a MathEvalTool instance.
+        Calls: __init__(), super()."""
         super().__init__(
             name="math_eval",
             description="Safely evaluates an arithmetic expression without using eval.",
@@ -364,6 +420,10 @@ class MathEvalTool(BaseTool):
         )
 
     def execute(self, expression: str, **kwargs: Any) -> ToolResult:
+        """Execute — works through expression.strip().
+        Returns: ToolResult.ok(result); ToolResult.fail("'expression' must be a string."); ToolResult.fail('Expression cannot be empty.').
+        Calls: expression.strip(), ToolResult.ok(), isinstance(), ToolResult.fail(), ast.parse().
+        Parameters: expression (str); **kwargs (Any)."""
         if not isinstance(expression, str):
             return ToolResult.fail("'expression' must be a string.")
         expr_str = expression.strip()
@@ -387,6 +447,11 @@ class MathEvalTool(BaseTool):
         return ToolResult.ok(result)
 
     def _evaluate_node(self, node: ast.AST) -> int | float:
+        """Evaluate node — works through isinstance().
+        Returns: node.value; +operand; -operand.
+        Raises: ValueError.
+        Calls: isinstance(), ValueError(), self._evaluate_node(), type().
+        Parameters: node (ast.AST)."""
         if isinstance(node, ast.Constant):
             if isinstance(node.value, (int, float)) and not isinstance(node.value, bool):
                 return node.value

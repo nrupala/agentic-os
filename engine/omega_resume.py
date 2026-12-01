@@ -53,6 +53,8 @@ class ZeroKnowledgeResume:
     ]
     
     def __init__(self, project: str = "default"):
+        """Initialise a ZeroKnowledgeResume instance. Sets self.project, self.omega_dir, self.phases_dir, self.encryptions_dir.
+        Parameters: project (str), default 'default'."""
         self.project = project
         self.omega_dir = OMEGA_DIR
         self.phases_dir = self.omega_dir / "phases" / project

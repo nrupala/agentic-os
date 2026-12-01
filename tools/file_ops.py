@@ -49,6 +49,9 @@ class FileOperations:
     """
     
     def __init__(self, project_root: str = None):
+        """Initialise a FileOperations instance. Sets self.project_root, self.backup_dir, self.operation_log.
+        Calls: self.backup_dir.mkdir(), Path(), Path.cwd().
+        Parameters: project_root (str), default None."""
         self.project_root = Path(project_root) if project_root else Path.cwd()
         self.backup_dir = self.project_root / ".agentic-os" / "backups"
         self.backup_dir.mkdir(parents=True, exist_ok=True)
@@ -502,6 +505,8 @@ class FileOperations:
 # ============================================================================
 
 def main():
+    """Main — works through argparse.ArgumentParser().
+    Calls: argparse.ArgumentParser(), parser.add_argument(), parser.parse_args(), FileOperations(), ops.read()."""
     import argparse
     
     parser = argparse.ArgumentParser(description="agentic-OS File Operations")

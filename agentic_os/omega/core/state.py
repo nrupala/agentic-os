@@ -43,6 +43,9 @@ class ThoughtRecord:
     timestamp: float = field(default_factory=time.time)
 
     def validate_invariants(self) -> None:
+        """Validate invariants — works through self.rationale.strip().
+        Raises: InvariantViolation.
+        Calls: self.rationale.strip(), InvariantViolation(), self.proposed_action.strip(), self.verification_criterion.strip()."""
         if not self.rationale.strip():
             raise InvariantViolation("Invariant Violation: Rationale cannot be empty.")
         if not self.proposed_action.strip():
@@ -90,10 +93,17 @@ class ForgeState:
     steps: List[CycleStep] = field(default_factory=list)
 
     def to_dict(self) -> Dict[str, Any]:
+        """To dict — returns asdict(self).
+        Returns: asdict(self).
+        Calls: asdict()."""
         return asdict(self)
 
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> ForgeState:
+        """From dict — returns state.
+        Returns: state.
+        Calls: data.pop(), cls(), CycleStep(), state.steps.append(), s.get().
+        Parameters: data (Dict[str, Any])."""
         steps_raw = data.pop("steps", [])
         state = cls(**data)
         for s in steps_raw:

@@ -27,6 +27,10 @@ def check(name, condition, details=""):
     return condition
 
 def main():
+    """Main — returns passed == total.
+    Returns: passed == total.
+    Side effects: file I/O.
+    Calls: check(), cache_file.exists(), skills_index.exists(), sum(), len()."""
     print("=" * 60)
     print("Paradise Stack v2.0 - Status Check")
     print("=" * 60)

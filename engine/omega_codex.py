@@ -88,6 +88,8 @@ class TenStepArchitecture:
     
     @staticmethod
     def get_step_info() -> List[Dict]:
+        """Get step info — returns [{'step': 1, 'name': 'COGNITION', 'component': 'Initializ....
+        Returns: [{'step': 1, 'name': 'COGNITION', 'component': 'Initialize cognitive systems', 'file'...."""
         return [
             {"step": 1, "name": "COGNITION", "component": "Initialize cognitive systems", "file": "omega_meta_logic.py"},
             {"step": 2, "name": "META_COGNITION", "component": "Self-awareness analysis", "file": "omega_meta_logic.py"},
@@ -125,6 +127,10 @@ class OmegaCodex:
     VERSION = "2.0.0"
     
     def __init__(self, project: str = "default"):
+        """Initialise a OmegaCodex instance. Sets self.project, self.project_path, self.memory, self.meta, self.rag, self.gan, self.evaluator, self.vault.
+        Side effects: logging.
+        Calls: self._init_paradise_stack(), self._init_seamless_tools(), check_resume(), status.get(), rp.get().
+        Parameters: project (str), default 'default'."""
         self.project = project
         self.project_path = PROJECT_ROOT / "projects" / project
         
@@ -955,6 +961,8 @@ def process_goal(goal: str, project: str = "default") -> Dict:
 # ==================== CLI ====================
 
 def main():
+    """Main — works through argparse.ArgumentParser().
+    Calls: argparse.ArgumentParser(), parser.add_argument(), parser.parse_args(), TenStepArchitecture.get_step_info(), OmegaCodex()."""
     import argparse
     
     parser = argparse.ArgumentParser(description="OMEGA Codex - Paradise Stack Integrated")

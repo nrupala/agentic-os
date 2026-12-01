@@ -80,6 +80,10 @@ def _fmt_ts(value: Any) -> str:
 
 
 def _render_session(state) -> str:
+    """Render session — works through _esc().
+    Returns: f'<h2>Session</h2><p><strong>Objective:</strong> {_esc(state.get('objective'))}</p><p...; '<h2>Session</h2><p>No session state found in this workspace.</p>'.
+    Calls: _esc(), state.get().
+    Parameters: state."""
     if not state:
         return "<h2>Session</h2><p>No session state found in this workspace.</p>"
     return (
@@ -92,6 +96,10 @@ def _render_session(state) -> str:
 
 
 def _render_summary(summary) -> str:
+    """Render summary — returns f'<h2>Ledger summary</h2><table><tr><td>Total entries</td....
+    Returns: f'<h2>Ledger summary</h2><table><tr><td>Total entries</td><td>{_esc(s.get('total_entr....
+    Calls: s.get(), _esc(), float().
+    Parameters: summary."""
     s = summary or {}
     rate = s.get("verification_success_rate")
     rate_str = f"{float(rate) * 100:.1f}%" if rate is not None else ""
@@ -109,6 +117,10 @@ def _render_summary(summary) -> str:
 
 
 def _render_steps(state) -> str:
+    """Render steps — works through state.get().
+    Returns: '<h2>Steps</h2><table><tr><th>Iteration</th><th>Status</th><th>Action</th><th>Result<...; '<h2>Steps</h2><p>No steps recorded.</p>'.
+    Calls: state.get(), step.get(), rows.append(), thought.get(), action.get().
+    Parameters: state."""
     steps = state.get("steps") if state else None
     if not steps:
         return "<h2>Steps</h2><p>No steps recorded.</p>"
@@ -148,6 +160,10 @@ def _render_steps(state) -> str:
 
 
 def _render_ledger(entries) -> str:
+    """Render ledger — works through rows.append().
+    Returns: '<h2>Self-correction ledger</h2><table>' + header + ''.join(rows) + '</table>'; '<h2>Self-correction ledger</h2><p>No ledger entries.</p>'.
+    Calls: rows.append(), join(), _esc(), _fmt_ts(), entry.get().
+    Parameters: entries."""
     if not entries:
         return "<h2>Self-correction ledger</h2><p>No ledger entries.</p>"
     header = "<tr><th>Iteration</th><th>Action</th><th>Signature</th><th>Error</th><th>Hypothesis</th><th>Time</th></tr>"
@@ -165,6 +181,10 @@ def _render_ledger(entries) -> str:
     return "<h2>Self-correction ledger</h2><table>" + header + "".join(rows) + "</table>"
 
 def _render_memory(entries) -> str:
+    """Render memory — works through entry.get().
+    Returns: '<h2>Semantic memory</h2><table>' + header + ''.join(rows) + '</table>'; '<h2>Semantic memory</h2><p>No memory entries.</p>'.
+    Calls: entry.get(), rows.append(), isinstance(), json.dumps(), join().
+    Parameters: entries."""
     if not entries:
         return "<h2>Semantic memory</h2><p>No memory entries.</p>"
     header = "<tr><th>Key</th><th>Value</th><th>Tags</th><th>Updated</th></tr>"
@@ -185,6 +205,10 @@ def _render_memory(entries) -> str:
 
 
 def render_dashboard(data: dict) -> str:
+    """Render dashboard — returns ''.join(parts).
+    Returns: ''.join(parts).
+    Calls: join(), _render_session(), _render_summary(), _render_steps(), _render_ledger().
+    Parameters: data (dict)."""
     parts = [
         "<!DOCTYPE html><html><head>"
         '<meta charset="utf-8">'
@@ -210,6 +234,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 
 def serve(workspace_dir, host="127.0.0.1", port=8765):
+    """Serve — returns server.
+    Returns: server.
+    Calls: Path(), ThreadingHTTPServer(), server.serve_forever(), server.server_close(), urllib.parse.urlparse().
+    Parameters: workspace_dir; host, default '127.0.0.1'; port, default 8765."""
     workspace = Path(workspace_dir)
 
     class DashboardHandler(BaseHTTPRequestHandler):

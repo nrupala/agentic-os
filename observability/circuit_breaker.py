@@ -60,6 +60,9 @@ class CircuitBreakerConfig:
     excluded_exceptions: tuple = ()
     
     def __post_init__(self):
+        """Post init — the __post_init__ special method of CircuitBreakerConfig.
+        Raises: ValueError.
+        Calls: ValueError()."""
         if self.timeout <= 0:
             raise ValueError("timeout must be positive")
 
@@ -83,6 +86,9 @@ class CircuitBreaker:
         config: Optional[CircuitBreakerConfig] = None,
         on_state_change: Optional[Callable[[str, CircuitState, CircuitState], None]] = None
     ):
+        """Initialise a CircuitBreaker instance. Sets self.name, self.config, self._state, self._metrics, self._lock, self._on_state_change, self._half_open_calls.
+        Calls: CircuitMetrics(), threading.RLock(), CircuitBreakerConfig(), self._state_change_callbacks.append().
+        Parameters: name (str); config (Optional[CircuitBreakerConfig]), default None; on_state_change (Optional[Callable[[str, Cir...), default None."""
         self.name = name
         self.config = config or CircuitBreakerConfig()
         self._state = CircuitState.CLOSED
@@ -98,12 +104,18 @@ class CircuitBreaker:
     
     @property
     def state(self) -> CircuitState:
+        """State — returns self._state.
+        Returns: self._state.
+        Calls: self._check_timeout()."""
         with self._lock:
             self._check_timeout()
             return self._state
     
     @property
     def metrics(self) -> CircuitMetrics:
+        """Metrics — returns CircuitMetrics(total_calls=self._metrics.total_calls, suc....
+        Returns: CircuitMetrics(total_calls=self._metrics.total_calls, successful_calls=self._metrics.....
+        Calls: CircuitMetrics()."""
         with self._lock:
             return CircuitMetrics(
                 total_calls=self._metrics.total_calls,
@@ -118,6 +130,9 @@ class CircuitBreaker:
             )
     
     def _check_timeout(self):
+        """Check timeout — updates self._half_open_calls.
+        Updates instance state: self._half_open_calls.
+        Calls: total_seconds(), self._transition_to(), datetime.utcnow()."""
         if self._state == CircuitState.OPEN:
             if self._metrics.last_failure_time:
                 elapsed = (datetime.utcnow() - self._metrics.last_failure_time).total_seconds()
@@ -126,6 +141,11 @@ class CircuitBreaker:
                     self._half_open_calls = 0
     
     def _transition_to(self, new_state: CircuitState):
+        """Transition to — updates self._state, self._half_open_calls.
+        Updates instance state: self._state, self._half_open_calls.
+        Side effects: logging.
+        Calls: datetime.utcnow(), callback().
+        Parameters: new_state (CircuitState)."""
         old_state = self._state
         self._state = new_state
         self._metrics.state_changed_at = datetime.utcnow()
@@ -143,6 +163,9 @@ class CircuitBreaker:
         logger.info(f"Circuit '{self.name}' transitioned from {old_state.value} to {new_state.value}")
     
     def _record_success(self, latency_ms: float):
+        """Record success — works through datetime.utcnow().
+        Calls: datetime.utcnow(), self._call_latencies.append(), self._transition_to().
+        Parameters: latency_ms (float)."""
         self._metrics.successful_calls += 1
         self._metrics.consecutive_successes += 1
         self._metrics.consecutive_failures = 0
@@ -154,6 +177,9 @@ class CircuitBreaker:
                 self._transition_to(CircuitState.CLOSED)
     
     def _record_failure(self, exception: Optional[Exception] = None):
+        """Record failure — works through datetime.utcnow().
+        Calls: datetime.utcnow(), self._transition_to().
+        Parameters: exception (Optional[Exception]), default None."""
         self._metrics.failed_calls += 1
         self._metrics.consecutive_failures += 1
         self._metrics.consecutive_successes = 0
@@ -166,6 +192,9 @@ class CircuitBreaker:
                 self._transition_to(CircuitState.OPEN)
     
     def _should_allow_request(self) -> bool:
+        """Should allow request — works through self._check_timeout().
+        Returns: False; True.
+        Calls: self._check_timeout()."""
         self._check_timeout()
         
         if self._state == CircuitState.CLOSED:
@@ -183,6 +212,12 @@ class CircuitBreaker:
         return False
     
     async def call(self, func: Callable[..., Awaitable[T]], *args, **kwargs) -> T:
+        """Call — invokes the func callable and returns its result.
+        Returns: result.
+        Raises: CircuitOpenError.
+        Calls: time.perf_counter(), self._should_allow_request(), CircuitOpenError(), self._record_success(), func().
+        Parameters: func (Callable[..., Awaitable[T]]); *args; **kwargs.
+        Runs as a coroutine (async)."""
         if not self._should_allow_request():
             self._metrics.rejected_calls += 1
             raise CircuitOpenError(
@@ -208,6 +243,11 @@ class CircuitBreaker:
             raise
     
     def call_sync(self, func: Callable[..., T], *args, **kwargs) -> T:
+        """Call sync — invokes the func callable and returns its result.
+        Returns: result.
+        Raises: CircuitOpenError.
+        Calls: time.perf_counter(), self._should_allow_request(), CircuitOpenError(), func(), self._record_success().
+        Parameters: func (Callable[..., T]); *args; **kwargs."""
         if not self._should_allow_request():
             self._metrics.rejected_calls += 1
             raise CircuitOpenError(
@@ -231,6 +271,10 @@ class CircuitBreaker:
             raise
     
     def reset(self):
+        """Reset — updates self._state, self._metrics, self._half_open_calls.
+        Updates instance state: self._state, self._metrics, self._half_open_calls, self._call_latencies.
+        Side effects: logging.
+        Calls: CircuitMetrics()."""
         with self._lock:
             self._state = CircuitState.CLOSED
             self._metrics = CircuitMetrics()
@@ -239,6 +283,9 @@ class CircuitBreaker:
             logger.info(f"Circuit '{self.name}' has been reset")
     
     def get_info(self) -> CircuitInfo:
+        """Get info — returns CircuitInfo(name=self.name, state=self._state, metrics=se....
+        Returns: CircuitInfo(name=self.name, state=self._state, metrics=self._metrics, config=self.con....
+        Calls: self._check_timeout(), CircuitInfo(), sorted(), int(), len()."""
         with self._lock:
             self._check_timeout()
             
@@ -263,6 +310,9 @@ class CircuitBreaker:
             )
     
     def on_state_change(self, callback: Callable[[str, CircuitState, CircuitState], None]):
+        """On state change — works through self._state_change_callbacks.append().
+        Calls: self._state_change_callbacks.append().
+        Parameters: callback (Callable[[str, CircuitState...)."""
         self._state_change_callbacks.append(callback)
 
 
@@ -271,6 +321,9 @@ class CircuitBreakerRegistry:
     _lock = threading.Lock()
     
     def __new__(cls):
+        """Create and return the CircuitBreakerRegistry instance handed back to the caller (the class-level construction hook).
+        Returns: cls._instance.
+        Calls: __new__(), threading.RLock(), super()."""
         if cls._instance is None:
             with cls._lock:
                 if cls._instance is None:
@@ -284,20 +337,33 @@ class CircuitBreakerRegistry:
         name: str,
         config: Optional[CircuitBreakerConfig] = None
     ) -> CircuitBreaker:
+        """Register — returns self._circuits[name].
+        Returns: self._circuits[name].
+        Calls: CircuitBreaker().
+        Parameters: name (str); config (Optional[CircuitBreakerConfig]), default None."""
         with self._lock:
             if name not in self._circuits:
                 self._circuits[name] = CircuitBreaker(name, config)
             return self._circuits[name]
     
     def get(self, name: str) -> Optional[CircuitBreaker]:
+        """Get — returns self._circuits.get(name).
+        Returns: self._circuits.get(name).
+        Calls: self._circuits.get().
+        Parameters: name (str)."""
         with self._lock:
             return self._circuits.get(name)
     
     def get_all(self) -> Dict[str, CircuitInfo]:
+        """Get all — returns {name: cb.get_info() for name, cb in self._circuits.items()}.
+        Returns: {name: cb.get_info() for name, cb in self._circuits.items()}.
+        Calls: cb.get_info(), self._circuits.items()."""
         with self._lock:
             return {name: cb.get_info() for name, cb in self._circuits.items()}
     
     def reset_all(self):
+        """Reset all — works through self._circuits.values().
+        Calls: self._circuits.values(), cb.reset()."""
         with self._lock:
             for cb in self._circuits.values():
                 cb.reset()
@@ -307,6 +373,10 @@ def circuit_breaker(
     name: str,
     config: Optional[CircuitBreakerConfig] = None
 ):
+    """Circuit breaker — works through CircuitBreakerRegistry().
+    Returns: decorator; wrapper; await cb.call(func, *args, **kwargs).
+    Calls: CircuitBreakerRegistry(), registry.register(), wraps(), cb.call().
+    Parameters: name (str); config (Optional[CircuitBreakerConfig]), default None."""
     registry = CircuitBreakerRegistry()
     cb = registry.register(name, config)
     
@@ -322,6 +392,10 @@ def circuit_breaker_sync(
     name: str,
     config: Optional[CircuitBreakerConfig] = None
 ):
+    """Circuit breaker sync — works through CircuitBreakerRegistry().
+    Returns: decorator; wrapper; cb.call_sync(func, *args, **kwargs).
+    Calls: CircuitBreakerRegistry(), registry.register(), wraps(), cb.call_sync().
+    Parameters: name (str); config (Optional[CircuitBreakerConfig]), default None."""
     registry = CircuitBreakerRegistry()
     cb = registry.register(name, config)
     
@@ -335,12 +409,19 @@ def circuit_breaker_sync(
 
 class FallbackHandler:
     def __init__(self):
+        """Initialise a FallbackHandler instance."""
         self._fallbacks: Dict[str, Callable] = {}
     
     def register(self, circuit_name: str, fallback: Callable):
+        """Register.
+        Parameters: circuit_name (str); fallback (Callable)."""
         self._fallbacks[circuit_name] = fallback
     
     def get_fallback(self, circuit_name: str) -> Optional[Callable]:
+        """Get fallback — returns self._fallbacks.get(circuit_name).
+        Returns: self._fallbacks.get(circuit_name).
+        Calls: self._fallbacks.get().
+        Parameters: circuit_name (str)."""
         return self._fallbacks.get(circuit_name)
     
     async def execute_with_fallback(
@@ -350,6 +431,12 @@ class FallbackHandler:
         *args,
         **kwargs
     ) -> Optional[T]:
+        """Execute with fallback — invokes the primary callable and returns its result.
+        Returns: await primary(*args, **kwargs); await cb.call(primary, *args, **kwargs); fallback(*args, **kwargs).
+        Side effects: logging.
+        Calls: self.get_fallback(), CircuitBreakerRegistry(), registry.get(), primary(), cb.call().
+        Parameters: circuit_name (str); primary (Callable[..., Awaitable[T]]); *args; **kwargs.
+        Runs as a coroutine (async)."""
         fallback = self.get_fallback(circuit_name)
         
         try:

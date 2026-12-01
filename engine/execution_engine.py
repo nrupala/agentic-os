@@ -33,6 +33,8 @@ class ExecutionEngine:
     """
     
     def __init__(self):
+        """Initialise a ExecutionEngine instance. Sets self.llm_available.
+        Calls: bool()."""
         self.llm_available = bool(MODEL_PATH and LLAMA_CLI)
         print(f"    [Executor] LLM: {'Available' if self.llm_available else 'Not available'}")
         
@@ -80,6 +82,9 @@ class ExecutionEngine:
         return ""
     
     def _build_prompt(self, task: str, language: str) -> str:
+        """Build prompt — returns f'Write complete, production-ready {language} code for:\n....
+        Returns: f'Write complete, production-ready {language} code for:\n\n{task}\n\nRequirements:\n-....
+        Parameters: task (str); language (str)."""
         return f'''Write complete, production-ready {language} code for:
 
 {task}
@@ -96,6 +101,10 @@ Output ONLY the code:
 '''
     
     def _extract_code(self, output: str) -> str:
+        """Extract code — returns '\n'.join(code) if code else output[:3000].
+        Returns: '\n'.join(code) if code else output[:3000].
+        Calls: output.split(), startswith(), join(), code.append(), line.strip().
+        Parameters: output (str)."""
         lines = output.split('\n')
         code = []
         in_code = False
@@ -114,6 +123,10 @@ Output ONLY the code:
         return '\n'.join(code) if code else output[:3000]
     
     def _classify_task(self, task: str) -> str:
+        """Classify task — works through task.lower().
+        Returns: 'general'; type_name.
+        Calls: task.lower(), any().
+        Parameters: task (str)."""
         task_lower = task.lower()
         
         patterns = [

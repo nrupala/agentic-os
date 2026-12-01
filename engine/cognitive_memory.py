@@ -24,6 +24,8 @@ class KnowledgeGraph:
     """
     
     def __init__(self):
+        """Initialise a KnowledgeGraph instance. Sets self.nodes_file, self.edges_file, self.dirty.
+        Calls: self._load()."""
         self.nodes_file = COGNITIVE_DIR / "knowledge_nodes.json"
         self.edges_file = COGNITIVE_DIR / "knowledge_edges.json"
         self.nodes: Dict[str, Dict] = self._load(self.nodes_file, {})
@@ -31,6 +33,10 @@ class KnowledgeGraph:
         self.dirty = False
         
     def _load(self, path: Path, default):
+        """Load — works through path.exists().
+        Returns: default; json.loads(path.read_text()).
+        Calls: path.exists(), json.loads(), path.read_text().
+        Parameters: path (Path); default."""
         if path.exists():
             try:
                 return json.loads(path.read_text())
@@ -39,6 +45,9 @@ class KnowledgeGraph:
         return default
     
     def _save(self):
+        """Save — updates self.dirty.
+        Updates instance state: self.dirty.
+        Calls: self.nodes_file.write_text(), self.edges_file.write_text(), json.dumps()."""
         if self.dirty:
             self.nodes_file.write_text(json.dumps(self.nodes, indent=2))
             self.edges_file.write_text(json.dumps(self.edges, indent=2))
@@ -182,12 +191,17 @@ class SkillEvolution:
     """
     
     def __init__(self):
+        """Initialise a SkillEvolution instance. Sets self.skills_file, self.usage_file.
+        Calls: self._load(), self._load_usage()."""
         self.skills_file = COGNITIVE_DIR / "skills_evolution.json"
         self.skills: Dict[str, Dict] = self._load()
         self.usage_file = COGNITIVE_DIR / "skill_usage.json"
         self.usage: Dict[str, List[Dict]] = self._load_usage()
         
     def _load(self) -> Dict:
+        """Load — works through self.skills_file.exists().
+        Returns: self._default_skills(); json.loads(self.skills_file.read_text()).
+        Calls: self.skills_file.exists(), self._default_skills(), json.loads(), self.skills_file.read_text()."""
         if self.skills_file.exists():
             try:
                 return json.loads(self.skills_file.read_text())
@@ -196,6 +210,9 @@ class SkillEvolution:
         return self._default_skills()
     
     def _load_usage(self) -> Dict:
+        """Load usage — works through self.usage_file.exists().
+        Returns: {}; json.loads(self.usage_file.read_text()).
+        Calls: self.usage_file.exists(), json.loads(), self.usage_file.read_text()."""
         if self.usage_file.exists():
             try:
                 return json.loads(self.usage_file.read_text())
@@ -204,6 +221,8 @@ class SkillEvolution:
         return {}
     
     def _default_skills(self) -> Dict:
+        """Default skills — returns {'code_generation': {'name': 'Code Generation', 'level': ....
+        Returns: {'code_generation': {'name': 'Code Generation', 'level': 1, 'xp': 0, 'approaches': [{...."""
         return {
             "code_generation": {
                 "name": "Code Generation",
@@ -337,12 +356,17 @@ class CognitiveMemory:
     """
     
     def __init__(self):
+        """Initialise a CognitiveMemory instance. Sets self.memory_file, self.patterns_file.
+        Calls: self._load(), self._load_patterns()."""
         self.memory_file = COGNITIVE_DIR / "cognitive_memory.json"
         self.episodes: List[Dict] = self._load()
         self.patterns_file = COGNITIVE_DIR / "patterns.json"
         self.patterns: Dict[str, Dict] = self._load_patterns()
         
     def _load(self) -> List:
+        """Load — works through self.memory_file.exists().
+        Returns: []; json.loads(self.memory_file.read_text()).
+        Calls: self.memory_file.exists(), json.loads(), self.memory_file.read_text()."""
         if self.memory_file.exists():
             try:
                 return json.loads(self.memory_file.read_text())
@@ -351,6 +375,9 @@ class CognitiveMemory:
         return []
     
     def _load_patterns(self) -> Dict:
+        """Load patterns — works through self.patterns_file.exists().
+        Returns: {'success_patterns': [], 'failure_patterns': []}; json.loads(self.patterns_file.read_text()).
+        Calls: self.patterns_file.exists(), json.loads(), self.patterns_file.read_text()."""
         if self.patterns_file.exists():
             try:
                 return json.loads(self.patterns_file.read_text())
@@ -467,12 +494,17 @@ class CognitiveCore:
     _instance = None
     
     def __new__(cls):
+        """Create and return the CognitiveCore instance handed back to the caller (the class-level construction hook).
+        Returns: cls._instance.
+        Calls: __new__(), super()."""
         if cls._instance is None:
             cls._instance = super().__new__(cls)
             cls._instance._initialized = False
         return cls._instance
     
     def __init__(self):
+        """Initialise a CognitiveCore instance. Sets self.knowledge, self.skills, self.memory, self._initialized, self.started_at.
+        Calls: KnowledgeGraph(), SkillEvolution(), CognitiveMemory(), isoformat(), datetime.now()."""
         if self._initialized:
             return
         

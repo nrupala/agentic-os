@@ -5,11 +5,14 @@ agentic-OS API Server
 REST API + WebSocket streaming for agentic-OS
 
 Provides:
+- GET / - Service name, version and status
+- GET /health - Health check with active execution count
 - POST /api/v1/execute - Execute a goal
-- GET /api/v1/status/{id} - Check execution status
-- POST /api/v1/validate - Submit user validation
-- GET /api/v1/results/{id} - Get results
-- WS /ws/{id} - Real-time streaming
+- GET /api/v1/status/{execution_id} - Check execution status
+- GET /api/v1/results/{execution_id} - Get results
+- POST /api/v1/validate/{execution_id} - Submit user validation
+- GET /api/v1/executions - List executions
+- WS /ws/{execution_id} - Real-time streaming
 
 Usage:
     python api_server.py
@@ -95,6 +98,9 @@ class Execution:
     output_files: list = None
     
     def __post_init__(self):
+        """Post init — the __post_init__ special method of Execution.
+        Updates instance state: self.output_files, self.created_at, self.updated_at.
+        Calls: isoformat(), datetime.now()."""
         if self.output_files is None:
             self.output_files = []
         if self.created_at is None:
@@ -103,6 +109,9 @@ class Execution:
             self.updated_at = datetime.now().isoformat()
     
     def to_dict(self) -> Dict:
+        """To dict — returns {'execution_id': self.execution_id, 'goal': self.goal, 'r....
+        Returns: {'execution_id': self.execution_id, 'goal': self.goal, 'request_type': self.request_t....
+        Calls: isinstance()."""
         return {
             "execution_id": self.execution_id,
             "goal": self.goal,
@@ -159,6 +168,8 @@ class ExecutionManager:
     """Manages all active executions."""
     
     def __init__(self):
+        """Initialise a ExecutionManager instance. Sets self.executor, self._lock.
+        Calls: ThreadPoolExecutor(), asyncio.Lock()."""
         self.executions: Dict[str, Execution] = {}
         self.websocket_connections: Dict[str, list] = {}
         self.executor = ThreadPoolExecutor(max_workers=10)
@@ -311,7 +322,14 @@ if FASTAPI_AVAILABLE:
     
     # API Key authentication dependency
     async def verify_api_key(x_api_key: Optional[str] = Header(None)):
-        """Verify API key for authenticated endpoints."""
+        """API-key dependency for authenticated endpoints — as implemented, it accepts every request.
+
+        Every branch returns True: when PyJWT is unavailable, when no
+        X-API-Key header is supplied ("Allow unauthenticated for now"),
+        and when a key is supplied (the key is never checked). No
+        credential is verified, so this dependency provides no
+        authentication in its current form.
+        """
         if not JWT_AVAILABLE:
             return True  # Skip auth if JWT not available
         if not x_api_key:

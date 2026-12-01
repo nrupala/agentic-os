@@ -15,6 +15,8 @@ class WordCountTool(BaseTool):
     """Counts words, characters, lines, and non-space characters in text."""
 
     def __init__(self) -> None:
+        """Initialise a WordCountTool instance.
+        Calls: __init__(), super()."""
         super().__init__(
             name="word_count",
             description="Count words, characters, and lines in a string.",
@@ -22,6 +24,10 @@ class WordCountTool(BaseTool):
         )
 
     def execute(self, text: Any = None, **kwargs: Any) -> ToolResult:
+        """Execute — works through ToolResult.ok().
+        Returns: ToolResult.ok({'words': len(text.split()), 'characters': len(text), 'lines': len(text...; ToolResult.fail("Parameter 'text' must be a string.").
+        Calls: ToolResult.ok(), isinstance(), ToolResult.fail(), len(), text.split().
+        Parameters: text (Any), default None; **kwargs (Any)."""
         if not isinstance(text, str):
             return ToolResult.fail("Parameter 'text' must be a string.")
         return ToolResult.ok({
@@ -36,6 +42,8 @@ class CaseConvertTool(BaseTool):
     """Converts text between different casing conventions."""
 
     def __init__(self) -> None:
+        """Initialise a CaseConvertTool instance.
+        Calls: __init__(), super()."""
         super().__init__(
             name="case_convert",
             description="Convert text case to upper, lower, title, snake, kebab, camel, or pascal.",
@@ -43,6 +51,10 @@ class CaseConvertTool(BaseTool):
         )
 
     def execute(self, text: Any = None, mode: Any = None, **kwargs: Any) -> ToolResult:
+        """Execute — works through ToolResult.fail().
+        Returns: ToolResult.fail(f"Unhandled mode '{mode}'."); ToolResult.fail("Parameter 'text' must be a string."); ToolResult.fail("Parameter 'mode' must be a string.").
+        Calls: ToolResult.fail(), isinstance(), ToolResult.ok(), text.upper(), text.lower().
+        Parameters: text (Any), default None; mode (Any), default None; **kwargs (Any)."""
         if not isinstance(text, str):
             return ToolResult.fail("Parameter 'text' must be a string.")
         if not isinstance(mode, str):
@@ -81,6 +93,8 @@ class SlugifyTool(BaseTool):
     """Converts text into a URL-friendly slug."""
 
     def __init__(self) -> None:
+        """Initialise a SlugifyTool instance.
+        Calls: __init__(), super()."""
         super().__init__(
             name="slugify",
             description="Generate a URL-friendly slug from input text.",
@@ -88,6 +102,10 @@ class SlugifyTool(BaseTool):
         )
 
     def execute(self, text: Any = None, **kwargs: Any) -> ToolResult:
+        """Execute — works through text.lower().
+        Returns: ToolResult.ok(slug); ToolResult.fail("Parameter 'text' must be a string.").
+        Calls: text.lower(), strip(), ToolResult.ok(), isinstance(), ToolResult.fail().
+        Parameters: text (Any), default None; **kwargs (Any)."""
         if not isinstance(text, str):
             return ToolResult.fail("Parameter 'text' must be a string.")
         lowered = text.lower()
@@ -99,6 +117,8 @@ class ExtractUrlsTool(BaseTool):
     """Extracts HTTP and HTTPS URLs from text."""
 
     def __init__(self) -> None:
+        """Initialise a ExtractUrlsTool instance.
+        Calls: __init__(), super()."""
         super().__init__(
             name="extract_urls",
             description="Extract HTTP and HTTPS URLs from text.",
@@ -106,6 +126,10 @@ class ExtractUrlsTool(BaseTool):
         )
 
     def execute(self, text: Any = None, **kwargs: Any) -> ToolResult:
+        """Execute — works through re.findall().
+        Returns: ToolResult.ok(cleaned); ToolResult.fail("Parameter 'text' must be a string.").
+        Calls: re.findall(), ToolResult.ok(), isinstance(), ToolResult.fail(), url.rstrip().
+        Parameters: text (Any), default None; **kwargs (Any)."""
         if not isinstance(text, str):
             return ToolResult.fail("Parameter 'text' must be a string.")
         raw_matches = re.findall(r"https?://[^\s]+", text)
@@ -117,6 +141,8 @@ class ExtractEmailsTool(BaseTool):
     """Extracts email addresses from text."""
 
     def __init__(self) -> None:
+        """Initialise a ExtractEmailsTool instance.
+        Calls: __init__(), super()."""
         super().__init__(
             name="extract_emails",
             description="Extract email addresses from text.",
@@ -124,6 +150,10 @@ class ExtractEmailsTool(BaseTool):
         )
 
     def execute(self, text: Any = None, **kwargs: Any) -> ToolResult:
+        """Execute — works through re.findall().
+        Returns: ToolResult.ok(matches); ToolResult.fail("Parameter 'text' must be a string.").
+        Calls: re.findall(), ToolResult.ok(), isinstance(), ToolResult.fail().
+        Parameters: text (Any), default None; **kwargs (Any)."""
         if not isinstance(text, str):
             return ToolResult.fail("Parameter 'text' must be a string.")
         matches = re.findall(r"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}", text)
@@ -134,6 +164,8 @@ class Base64EncodeTool(BaseTool):
     """Encodes a UTF-8 text string to Base64."""
 
     def __init__(self) -> None:
+        """Initialise a Base64EncodeTool instance.
+        Calls: __init__(), super()."""
         super().__init__(
             name="base64_encode",
             description="Encode a UTF-8 text string to Base64.",
@@ -141,6 +173,10 @@ class Base64EncodeTool(BaseTool):
         )
 
     def execute(self, text: str = None, **kwargs: Any) -> ToolResult:
+        """Execute — works through isinstance().
+        Returns: ToolResult.fail("Parameter 'text' must be a string."); ToolResult.ok(data=encoded); ToolResult.fail(f'Encoding failed: {e}').
+        Calls: isinstance(), ToolResult.fail(), decode(), ToolResult.ok(), base64.b64encode().
+        Parameters: text (str), default None; **kwargs (Any)."""
         if not isinstance(text, str):
             return ToolResult.fail("Parameter 'text' must be a string.")
         try:
@@ -154,6 +190,8 @@ class Base64DecodeTool(BaseTool):
     """Decodes a Base64 encoded string to a UTF-8 text string."""
 
     def __init__(self) -> None:
+        """Initialise a Base64DecodeTool instance.
+        Calls: __init__(), super()."""
         super().__init__(
             name="base64_decode",
             description="Decode a Base64 string to a UTF-8 text string.",
@@ -161,6 +199,10 @@ class Base64DecodeTool(BaseTool):
         )
 
     def execute(self, text: str = None, **kwargs: Any) -> ToolResult:
+        """Execute — works through isinstance().
+        Returns: ToolResult.fail("Parameter 'text' must be a string."); ToolResult.ok(data=decoded_text); ToolResult.fail('Invalid base64 input.').
+        Calls: isinstance(), ToolResult.fail(), base64.b64decode(), decoded_bytes.decode(), ToolResult.ok().
+        Parameters: text (str), default None; **kwargs (Any)."""
         if not isinstance(text, str):
             return ToolResult.fail("Parameter 'text' must be a string.")
         try:
@@ -181,6 +223,8 @@ class HashTextTool(BaseTool):
     _SUPPORTED = {"sha256", "sha1", "md5"}
 
     def __init__(self) -> None:
+        """Initialise a HashTextTool instance.
+        Calls: __init__(), super()."""
         super().__init__(
             name="hash_text",
             description="Compute cryptographic hash of a text string.",
@@ -190,6 +234,10 @@ class HashTextTool(BaseTool):
     def execute(
         self, text: str = None, algorithm: str = "sha256", **kwargs: Any
     ) -> ToolResult:
+        """Execute — works through algorithm.lower().
+        Returns: ToolResult.fail("Parameter 'text' must be a string."); ToolResult.fail("Parameter 'algorithm' must be a string."); ToolResult.fail(f"Unsupported algorithm '{algorithm}'. Must be one of: sha256, sha1, ....
+        Calls: algorithm.lower(), isinstance(), ToolResult.fail(), hasher.update(), ToolResult.ok().
+        Parameters: text (str), default None; algorithm (str), default 'sha256'; **kwargs (Any)."""
         if not isinstance(text, str):
             return ToolResult.fail("Parameter 'text' must be a string.")
         if not isinstance(algorithm, str):
@@ -211,6 +259,8 @@ class RegexReplaceTool(BaseTool):
     """Replaces regular expression matches in a text string."""
 
     def __init__(self) -> None:
+        """Initialise a RegexReplaceTool instance.
+        Calls: __init__(), super()."""
         super().__init__(
             name="regex_replace",
             description="Replace regex pattern matches in text with a replacement string.",
@@ -224,6 +274,10 @@ class RegexReplaceTool(BaseTool):
         replacement: str = None,
         **kwargs: Any,
     ) -> ToolResult:
+        """Execute — works through isinstance().
+        Returns: ToolResult.fail("Parameter 'text' must be a string."); ToolResult.fail("Parameter 'pattern' must be a string."); ToolResult.fail("Parameter 'replacement' must be a string.").
+        Calls: isinstance(), ToolResult.fail(), re.sub(), ToolResult.ok().
+        Parameters: text (str), default None; pattern (str), default None; replacement (str), default None; **kwargs (Any)."""
         if not isinstance(text, str):
             return ToolResult.fail("Parameter 'text' must be a string.")
         if not isinstance(pattern, str):
@@ -243,6 +297,8 @@ class DedupeLinesTool(BaseTool):
     """Removes duplicate lines from text while preserving first occurrences and order."""
 
     def __init__(self) -> None:
+        """Initialise a DedupeLinesTool instance.
+        Calls: __init__(), super()."""
         super().__init__(
             name="dedupe_lines",
             description="Remove duplicate lines from text preserving order.",
@@ -250,6 +306,10 @@ class DedupeLinesTool(BaseTool):
         )
 
     def execute(self, text: str = None, **kwargs: Any) -> ToolResult:
+        """Execute — works through isinstance().
+        Returns: ToolResult.fail("Parameter 'text' must be a string."); ToolResult.ok(data='\n'.join(deduped)); ToolResult.fail(f'Deduplication failed: {e}').
+        Calls: isinstance(), ToolResult.fail(), text.split(), list(), ToolResult.ok().
+        Parameters: text (str), default None; **kwargs (Any)."""
         if not isinstance(text, str):
             return ToolResult.fail("Parameter 'text' must be a string.")
         try:

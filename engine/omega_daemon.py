@@ -59,6 +59,9 @@ class ResourceManager:
     """Self-managed resource controller."""
     
     def __init__(self, limits: ResourceLimits = None):
+        """Initialise a ResourceManager instance. Sets self.limits, self.process, self._task_semaphore.
+        Calls: psutil.Process(), threading.Semaphore(), ResourceLimits().
+        Parameters: limits (ResourceLimits), default None."""
         self.limits = limits or ResourceLimits()
         self.process = psutil.Process()
         self._task_semaphore = threading.Semaphore(self.limits.max_concurrent_tasks)
@@ -123,6 +126,10 @@ class OmegaDaemon:
     HEARTBEAT_INTERVAL = 30
     
     def __init__(self, project: str = "omega", port: int = 8765):
+        """Initialise a OmegaDaemon instance. Sets self.project, self.port, self.state, self.running, self.resources, self.state_path.
+        Side effects: logging.
+        Calls: DaemonState(), ResourceManager(), Path(), self.state_path.mkdir(), self._load_checkpoint().
+        Parameters: project (str), default 'omega'; port (int), default 8765."""
         self.project = project
         self.port = port
         self.state = DaemonState()

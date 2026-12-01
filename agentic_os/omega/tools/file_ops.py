@@ -29,6 +29,9 @@ class GuardedFileOps(BaseTool):
     MAX_READ_BYTES: int = 10 * 1024 * 1024  # 10MB safety bound
 
     def __init__(self, workspace_root: Path) -> None:
+        """Initialise a GuardedFileOps instance. Sets self.workspace_root.
+        Calls: __init__(), workspace_root.resolve(), self.workspace_root.exists(), self.workspace_root.mkdir(), super().
+        Parameters: workspace_root (Path)."""
         super().__init__(
             name="guarded_file_ops",
             description="Safe sandboxed filesystem access for file reads, atomic writes, and listings.",

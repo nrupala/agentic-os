@@ -36,6 +36,9 @@ class ForgeState:
     history: list = field(default_factory=list)
 
     def checkpoint(self) -> Path:
+        """Checkpoint — returns p.
+        Returns: p.
+        Calls: STATE_DIR.mkdir(), p.write_text(), json.dumps()."""
         STATE_DIR.mkdir(parents=True, exist_ok=True)
         p = STATE_DIR / "forge_state.json"
         p.write_text(json.dumps(self.__dict__, indent=2))
@@ -43,6 +46,10 @@ class ForgeState:
 
     @classmethod
     def resume(cls, task: str) -> "ForgeState":
+        """Resume — works through p.exists().
+        Returns: cls(task=task); cls(**data).
+        Calls: p.exists(), cls(), json.loads(), p.read_text(), data.get().
+        Parameters: task (str)."""
         p = STATE_DIR / "forge_state.json"
         if p.exists():
             data = json.loads(p.read_text())
@@ -53,6 +60,10 @@ class ForgeState:
 
 # ---------- correction ledger ----------
 def ledger_append(task: str, iteration: int, error: str) -> None:
+    """Ledger append — works through STATE_DIR.mkdir().
+    Side effects: file I/O.
+    Calls: STATE_DIR.mkdir(), time.time(), LEDGER.open(), f.write(), json.dumps().
+    Parameters: task (str); iteration (int); error (str)."""
     STATE_DIR.mkdir(parents=True, exist_ok=True)
     rec = {"ts": time.time(), "task": task, "iteration": iteration,
            "error": error[:2000]}
@@ -61,6 +72,10 @@ def ledger_append(task: str, iteration: int, error: str) -> None:
 
 
 def ledger_constraints(task: str) -> list[str]:
+    """Ledger constraints — works through splitlines().
+    Returns: out; [].
+    Calls: splitlines(), LEDGER.exists(), json.loads(), LEDGER.read_text(), line.strip().
+    Parameters: task (str)."""
     if not LEDGER.exists():
         return []
     out = []
@@ -93,6 +108,11 @@ def derive_rules() -> list[str]:
 
 # ---------- verify ----------
 def verify(cmd: list[str], cwd: Path) -> tuple[bool, str]:
+    """Verify — returns (r.returncode == 0, r.stdout + r.stderr).
+    Returns: (r.returncode == 0, r.stdout + r.stderr).
+    Side effects: a subprocess.
+    Calls: subprocess.run().
+    Parameters: cmd (list[str]); cwd (Path)."""
     r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=120)
     return r.returncode == 0, (r.stdout + r.stderr)
 

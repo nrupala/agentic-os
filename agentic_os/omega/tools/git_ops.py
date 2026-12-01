@@ -27,6 +27,9 @@ class GitOps(BaseTool):
     ALLOWED_STATUSES: Set[str] = {"PASS", "FAIL", "INIT", "WARN"}
 
     def __init__(self, repo_root: Path, runner: Optional[SandboxRunner] = None) -> None:
+        """Initialise a GitOps instance. Sets self.repo_root, self.runner.
+        Calls: __init__(), repo_root.resolve(), SandboxRunner(), super().
+        Parameters: repo_root (Path); runner (Optional[SandboxRunner]), default None."""
         super().__init__(
             name="git_ops",
             description="Sandboxed Git revision and branch management for iteration commits.",

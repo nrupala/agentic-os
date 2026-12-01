@@ -17,6 +17,9 @@ from agentic_os.omega.tools.git_ops import GitOps
 
 
 def test_sandbox() -> None:
+    """Test sandbox — checks res.success is True.
+    Asserts: res.success is True; res.stdout == 'OUT_OK'; res.exit_code == 0.
+    Side effects: a subprocess."""
     runner = SandboxRunner()
 
     # 1. Successful execution
@@ -38,6 +41,8 @@ def test_sandbox() -> None:
 
 
 def test_file_ops() -> None:
+    """Test file ops — checks w_res.success is True.
+    Asserts: w_res.success is True; r_res.success is True; r_res.data == 'hello omega'."""
     with tempfile.TemporaryDirectory() as tmp_dir:
         root = Path(tmp_dir)
         ops = GuardedFileOps(workspace_root=root)
@@ -61,6 +66,9 @@ def test_file_ops() -> None:
 
 
 def test_git_ops():
+    """Test git ops — checks branch_res.success is True.
+    Asserts: branch_res.success is True; branch_res.data == 'main'; status_dirty.success is True.
+    Side effects: a subprocess."""
     with tempfile.TemporaryDirectory() as tmpdir:
         repo_path = Path(tmpdir)
         subprocess.run(["git", "init"], cwd=repo_path, check=True, capture_output=True)

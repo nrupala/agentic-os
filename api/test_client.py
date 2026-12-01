@@ -72,6 +72,9 @@ def test_list_executions():
         return False
 
 def main():
+    """Main — works through test_health().
+    Side effects: an HTTP call.
+    Calls: test_health(), test_list_executions(), test_execute(), requests.get(), time.sleep()."""
     print("=" * 70)
     print("agentic-OS API Test Client")
     print("=" * 70)

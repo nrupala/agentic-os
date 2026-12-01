@@ -47,6 +47,9 @@ class ComponentHealth:
     timestamp: str = field(default_factory=lambda: datetime.utcnow().isoformat())
     
     def to_dict(self) -> Dict[str, Any]:
+        """To dict — returns {'name': self.name, 'status': self.status.value, 'latency....
+        Returns: {'name': self.name, 'status': self.status.value, 'latency_ms': round(self.latency_ms,....
+        Calls: round()."""
         return {
             "name": self.name,
             "status": self.status.value,
@@ -59,14 +62,23 @@ class ComponentHealth:
 
 class HealthCheck(ABC):
     def __init__(self, name: str, timeout: float = 5.0):
+        """Initialise a HealthCheck instance. Sets self.name, self.timeout.
+        Parameters: name (str); timeout (float), default 5.0."""
         self.name = name
         self.timeout = timeout
     
     @abstractmethod
     async def check(self) -> ComponentHealth:
+        """Check.
+        Runs as a coroutine (async).
+        Body is a placeholder: it does nothing (pass)."""
         pass
     
     async def _timed_check(self) -> ComponentHealth:
+        """Timed check — works through time.perf_counter().
+        Returns: result; ComponentHealth(name=self.name, status=HealthStatus.UNHEALTHY, latency_ms=(time.perf_...; ComponentHealth(name=self.name, status=HealthStatus.UNHEALTHY, latency_ms=(time.perf_....
+        Calls: time.perf_counter(), asyncio.wait_for(), ComponentHealth(), self.check(), str().
+        Runs as a coroutine (async)."""
         start = time.perf_counter()
         try:
             result = await asyncio.wait_for(self.check(), timeout=self.timeout)
@@ -90,9 +102,16 @@ class HealthCheck(ABC):
 
 class SystemHealthCheck(HealthCheck):
     def __init__(self, name: str = "system", timeout: float = 5.0):
+        """Initialise a SystemHealthCheck instance.
+        Calls: __init__(), super().
+        Parameters: name (str), default 'system'; timeout (float), default 5.0."""
         super().__init__(name, timeout)
     
     async def check(self) -> ComponentHealth:
+        """Check — works through psutil.cpu_percent().
+        Returns: ComponentHealth(name='system', status=status, message='System resources OK', details=...; ComponentHealth(name='system', status=HealthStatus.UNHEALTHY, message=f'Failed to che....
+        Calls: psutil.cpu_percent(), psutil.virtual_memory(), psutil.disk_usage(), ComponentHealth(), hasattr().
+        Runs as a coroutine (async)."""
         try:
             cpu_percent = psutil.cpu_percent(interval=0.1)
             memory = psutil.virtual_memory()
@@ -128,9 +147,16 @@ class SystemHealthCheck(HealthCheck):
 
 class ProcessHealthCheck(HealthCheck):
     def __init__(self, name: str = "process", timeout: float = 5.0):
+        """Initialise a ProcessHealthCheck instance.
+        Calls: __init__(), super().
+        Parameters: name (str), default 'process'; timeout (float), default 5.0."""
         super().__init__(name, timeout)
     
     async def check(self) -> ComponentHealth:
+        """Check — works through psutil.Process().
+        Returns: ComponentHealth(name='process', status=HealthStatus.HEALTHY, message='Process running...; ComponentHealth(name='process', status=HealthStatus.UNHEALTHY, message=f'Process chec....
+        Calls: psutil.Process(), process.num_threads(), process.memory_info(), ComponentHealth(), hasattr().
+        Runs as a coroutine (async)."""
         try:
             process = psutil.Process()
             threads = process.num_threads()
@@ -163,9 +189,16 @@ class ProcessHealthCheck(HealthCheck):
 
 class EngineHealthCheck(HealthCheck):
     def __init__(self, name: str = "engine", timeout: float = 5.0):
+        """Initialise a EngineHealthCheck instance.
+        Calls: __init__(), super().
+        Parameters: name (str), default 'engine'; timeout (float), default 5.0."""
         super().__init__(name, timeout)
     
     async def check(self) -> ComponentHealth:
+        """Check — works through PlanToOmegaBridge().
+        Returns: ComponentHealth(name='engine', status=HealthStatus.HEALTHY, message='OMEGA engine rea...; ComponentHealth(name='engine', status=HealthStatus.DEGRADED, message=f'Engine partial...; ComponentHealth(name='engine', status=HealthStatus.UNHEALTHY, message=f'Engine check ....
+        Calls: PlanToOmegaBridge(), ComponentHealth(), str().
+        Runs as a coroutine (async)."""
         try:
             from engine.bridge import PlanToOmegaBridge
             bridge = PlanToOmegaBridge()
@@ -200,9 +233,16 @@ class EngineHealthCheck(HealthCheck):
 
 class MemoryHealthCheck(HealthCheck):
     def __init__(self, name: str = "memory", timeout: float = 5.0):
+        """Initialise a MemoryHealthCheck instance.
+        Calls: __init__(), super().
+        Parameters: name (str), default 'memory'; timeout (float), default 5.0."""
         super().__init__(name, timeout)
     
     async def check(self) -> ComponentHealth:
+        """Check — works through CognitiveMemory().
+        Returns: ComponentHealth(name='memory', status=HealthStatus.HEALTHY, message='Memory subsystem...; ComponentHealth(name='memory', status=HealthStatus.DEGRADED, message='Memory subsyste...; ComponentHealth(name='memory', status=HealthStatus.UNHEALTHY, message=f'Memory check ....
+        Calls: CognitiveMemory(), mem.get_stats(), ComponentHealth(), stats.get(), str().
+        Runs as a coroutine (async)."""
         try:
             from engine.cognitive_memory import CognitiveMemory
             
@@ -235,9 +275,16 @@ class MemoryHealthCheck(HealthCheck):
 
 class ToolsHealthCheck(HealthCheck):
     def __init__(self, name: str = "tools", timeout: float = 5.0):
+        """Initialise a ToolsHealthCheck instance.
+        Calls: __init__(), super().
+        Parameters: name (str), default 'tools'; timeout (float), default 5.0."""
         super().__init__(name, timeout)
     
     async def check(self) -> ComponentHealth:
+        """Check — works through ComponentHealth().
+        Returns: ComponentHealth(name='tools', status=status, message=f'{available_tools}/{total_tools...; ComponentHealth(name='tools', status=HealthStatus.UNHEALTHY, message=f'Tools check fa....
+        Calls: ComponentHealth(), __import__(), str().
+        Runs as a coroutine (async)."""
         try:
             tools_status = {}
             available_tools = 0
@@ -284,14 +331,24 @@ class ToolsHealthCheck(HealthCheck):
 
 class HealthMonitor:
     def __init__(self):
+        """Initialise a HealthMonitor instance."""
         self.checks: List[HealthCheck] = []
         self._last_check: Optional[Dict[str, ComponentHealth]] = None
         self._last_check_time: Optional[float] = None
         
     def register_check(self, check: HealthCheck):
+        """Register check — works through self.checks.append().
+        Calls: self.checks.append().
+        Parameters: check (HealthCheck)."""
         self.checks.append(check)
     
     async def check_all(self, detailed: bool = False) -> Dict[str, Any]:
+        """Check all — returns response.
+        Returns: response.
+        Updates instance state: self._last_check, self._last_check_time.
+        Calls: time.time(), self._calculate_overall_status(), self._register_default_checks(), result.to_dict(), ComponentHealth().
+        Parameters: detailed (bool), default False.
+        Runs as a coroutine (async)."""
         if not self.checks:
             self._register_default_checks()
         
@@ -320,12 +377,18 @@ class HealthMonitor:
         return response
     
     def _register_default_checks(self):
+        """Register default checks — works through self.register_check().
+        Calls: self.register_check(), SystemHealthCheck(), ProcessHealthCheck(), EngineHealthCheck(), ToolsHealthCheck()."""
         self.register_check(SystemHealthCheck("system"))
         self.register_check(ProcessHealthCheck("process"))
         self.register_check(EngineHealthCheck("engine"))
         self.register_check(ToolsHealthCheck("tools"))
     
     def _calculate_overall_status(self, results: Dict[str, Dict[str, Any]]) -> HealthStatus:
+        """Calculate overall status — works through any().
+        Returns: HealthStatus.HEALTHY; HealthStatus.UNHEALTHY; HealthStatus.DEGRADED.
+        Calls: any(), results.values().
+        Parameters: results (Dict[str, Dict[str, Any]])."""
         statuses = [r["status"] for r in results.values()]
         
         if any(s == HealthStatus.UNHEALTHY.value for s in statuses):
@@ -341,6 +404,10 @@ health_monitor = HealthMonitor()
 
 
 async def basic_health() -> Dict[str, Any]:
+    """Basic health — returns {'status': 'healthy', 'timestamp': datetime.utcnow().isof....
+    Returns: {'status': 'healthy', 'timestamp': datetime.utcnow().isoformat()}.
+    Calls: isoformat(), datetime.utcnow().
+    Runs as a coroutine (async)."""
     return {
         "status": "healthy",
         "timestamp": datetime.utcnow().isoformat()
@@ -348,6 +415,10 @@ async def basic_health() -> Dict[str, Any]:
 
 
 async def readiness_probe() -> Dict[str, Any]:
+    """Readiness probe — works through health_monitor.check_all().
+    Returns: {'status': 'ready', 'timestamp': result['timestamp']}; {'status': 'not_ready', 'reason': f"Critical check '{check}' is unhealthy", 'timestam....
+    Calls: health_monitor.check_all().
+    Runs as a coroutine (async)."""
     result = await health_monitor.check_all(detailed=False)
     
     critical_checks = ["system", "process", "engine"]
@@ -367,6 +438,10 @@ async def readiness_probe() -> Dict[str, Any]:
 
 
 async def liveness_probe() -> Dict[str, Any]:
+    """Liveness probe — returns {'status': 'alive', 'timestamp': datetime.utcnow().isofor....
+    Returns: {'status': 'alive', 'timestamp': datetime.utcnow().isoformat()}.
+    Calls: isoformat(), datetime.utcnow().
+    Runs as a coroutine (async)."""
     return {
         "status": "alive",
         "timestamp": datetime.utcnow().isoformat()
@@ -374,10 +449,18 @@ async def liveness_probe() -> Dict[str, Any]:
 
 
 async def detailed_health() -> Dict[str, Any]:
+    """Detailed health — returns await health_monitor.check_all(detailed=True).
+    Returns: await health_monitor.check_all(detailed=True).
+    Calls: health_monitor.check_all().
+    Runs as a coroutine (async)."""
     return await health_monitor.check_all(detailed=True)
 
 
 def create_health_routes(app):
+    """Create health routes — works through APIRouter().
+    Returns: router; await basic_health(); await readiness_probe().
+    Calls: APIRouter(), router.get(), app.include_router(), basic_health(), readiness_probe().
+    Parameters: app."""
     from fastapi import APIRouter
     
     router = APIRouter(prefix="/health", tags=["health"])

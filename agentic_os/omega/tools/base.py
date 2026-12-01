@@ -23,10 +23,18 @@ class ToolResult:
 
     @classmethod
     def ok(cls, data: Any = None, **metadata: Any) -> ToolResult:
+        """Ok — returns cls(success=True, data=data, error=None, metadata=metadata).
+        Returns: cls(success=True, data=data, error=None, metadata=metadata).
+        Calls: cls().
+        Parameters: data (Any), default None; **metadata (Any)."""
         return cls(success=True, data=data, error=None, metadata=metadata)
 
     @classmethod
     def fail(cls, error: str, data: Any = None, **metadata: Any) -> ToolResult:
+        """Fail — returns cls(success=False, data=data, error=error, metadata=metad....
+        Returns: cls(success=False, data=data, error=error, metadata=metadata).
+        Calls: cls().
+        Parameters: error (str); data (Any), default None; **metadata (Any)."""
         return cls(success=False, data=data, error=error, metadata=metadata)
 
 
@@ -34,6 +42,8 @@ class BaseTool(ABC):
     """Abstract interface governing all executable tools in the Omega toolchain."""
 
     def __init__(self, name: str, description: str, version: str = "1.0.0") -> None:
+        """Initialise a BaseTool instance. Sets self.name, self.description, self.version.
+        Parameters: name (str); description (str); version (str), default '1.0.0'."""
         self.name = name
         self.description = description
         self.version = version

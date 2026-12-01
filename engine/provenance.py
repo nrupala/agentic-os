@@ -41,6 +41,9 @@ class ProvenanceTracker:
     """
     
     def __init__(self, project_dir: Path):
+        """Initialise a ProvenanceTracker instance. Sets self.project_dir, self.provenance_dir, self.history_dir, self.provenance_file.
+        Calls: self.provenance_dir.mkdir(), self.history_dir.mkdir().
+        Parameters: project_dir (Path)."""
         self.project_dir = project_dir
         self.provenance_dir = project_dir / "provenance"
         self.provenance_dir.mkdir(exist_ok=True)
@@ -49,6 +52,10 @@ class ProvenanceTracker:
         self.provenance_file = self.provenance_dir / "provenance.json"
     
     def _compute_hash(self, content: str) -> str:
+        """Compute hash — returns hashlib.sha256(content.encode()).hexdigest()[:16].
+        Returns: hashlib.sha256(content.encode()).hexdigest()[:16].
+        Calls: hexdigest(), hashlib.sha256(), content.encode().
+        Parameters: content (str)."""
         return hashlib.sha256(content.encode()).hexdigest()[:16]
     
     def record(

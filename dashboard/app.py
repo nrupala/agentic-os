@@ -60,6 +60,7 @@ class WebSocketManager:
     """Manages WebSocket connections for real-time updates."""
 
     def __init__(self):
+        """Initialise a WebSocketManager instance."""
         self._connections: Dict[str, asyncio.Queue] = {}
         self._subscribers: Dict[str, set] = {}
 
@@ -122,6 +123,8 @@ class ExecutionManager:
     """Manages execution lifecycle and state."""
 
     def __init__(self, ws_manager: WebSocketManager):
+        """Initialise a ExecutionManager instance. Sets self.ws_manager.
+        Parameters: ws_manager (WebSocketManager)."""
         self.ws_manager = ws_manager
         self._executions: Dict[str, Execution] = {}
         self._handlers: Dict[str, Callable] = {}
@@ -266,6 +269,8 @@ class DashboardAPI:
     """REST API for dashboard operations."""
 
     def __init__(self, exec_manager: ExecutionManager, ws_manager: WebSocketManager):
+        """Initialise a DashboardAPI instance. Sets self.exec_manager, self.ws_manager.
+        Parameters: exec_manager (ExecutionManager); ws_manager (WebSocketManager)."""
         self.exec_manager = exec_manager
         self.ws_manager = ws_manager
 
@@ -351,6 +356,8 @@ class DashboardRenderer:
 
     @staticmethod
     def render_html() -> str:
+        """Render html — returns '<!DOCTYPE html>\n<html lang="en">\n<head>\n <meta charse....
+        Returns: '<!DOCTYPE html>\n<html lang="en">\n<head>\n <meta charset="UTF-8">\n <meta name="vie...."""
         return """<!DOCTYPE html>
 <html lang="en">
 <head>

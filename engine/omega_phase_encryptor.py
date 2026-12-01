@@ -76,6 +76,9 @@ class OmegaPhaseEncryptor:
     }
     
     def __init__(self, project: str = "default"):
+        """Initialise a OmegaPhaseEncryptor instance. Sets self.project, self.omega_dir, self._key, self.aesgcm.
+        Calls: self.omega_dir.mkdir(), self._get_or_create_key(), self._init_index(), AESGCM().
+        Parameters: project (str), default 'default'."""
         self.project = project
         self.omega_dir = OMEGA_DIR / "encryptions" / project
         self.omega_dir.mkdir(parents=True, exist_ok=True)

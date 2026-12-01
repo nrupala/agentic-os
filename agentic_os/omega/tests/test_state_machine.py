@@ -15,6 +15,8 @@ from agentic_os.omega.core.engine import OmegaForgeEngine
 
 
 def test_forge_state_round_trip():
+    """Test forge state round trip.
+    Asserts: restored.session_id == state.session_id; restored.objective == state.objective; restored.current_iteration == state.current_iteration."""
     status = next(iter(StepStatus))
     state = ForgeState(
         session_id="session-alpha-123",
@@ -38,6 +40,8 @@ def test_forge_state_round_trip():
 
 def test_thought_record_invariant_violations():
     # Empty or whitespace rationale
+    """Test thought record invariant violations.
+    Expects pytest.raises(InvariantViolation)."""
     tr_empty_rationale = ThoughtRecord(
         thought_id="t-1",
         rationale="",
@@ -96,6 +100,8 @@ def test_thought_record_invariant_violations():
 
 
 def test_thought_record_valid():
+    """Test thought record valid — checks record.thought_id == 't-valid'.
+    Asserts: record.thought_id == 't-valid'; record.proposed_action == 'ls -la'; isinstance(record.timestamp, float)."""
     record = ThoughtRecord(
         thought_id="t-valid",
         rationale="Inspect directory structure",

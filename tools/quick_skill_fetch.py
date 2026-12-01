@@ -37,6 +37,9 @@ async def fetch_readme(owner, repo):
     return None
 
 async def main():
+    """Main — works through cache_file.write_text().
+    Calls: cache_file.write_text(), SKILLS_DIR.glob(), len(), index_file.write_text(), isoformat().
+    Runs as a coroutine (async)."""
     print("Fetching skills from top repositories...")
     skills_found = 0
     

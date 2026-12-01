@@ -45,11 +45,16 @@ class SemanticMemory:
     """
 
     def __init__(self, storage_path: Union[str, Path] = "omega_memory.json") -> None:
+        """Initialise a SemanticMemory instance. Sets self.storage_path, self._lock.
+        Calls: resolve(), threading.RLock(), self._ensure_storage(), Path().
+        Parameters: storage_path (Union[str, Path]), default 'omega_memory.json'."""
         self.storage_path = Path(storage_path).resolve()
         self._lock = threading.RLock()
         self._ensure_storage()
 
     def _ensure_storage(self) -> None:
+        """Ensure storage — works through self.storage_path.parent.exists().
+        Calls: self.storage_path.parent.exists(), self.storage_path.parent.mkdir(), self.storage_path.exists(), self._write_raw()."""
         with self._lock:
             if not self.storage_path.parent.exists():
                 self.storage_path.parent.mkdir(parents=True, exist_ok=True)
@@ -57,6 +62,10 @@ class SemanticMemory:
                 self._write_raw({})
 
     def _read_raw(self) -> Dict[str, Dict[str, Any]]:
+        """Read raw — works through self.storage_path.exists().
+        Returns: {}; json.loads(content).
+        Side effects: file I/O, logging.
+        Calls: self.storage_path.exists(), open(), strip(), json.loads(), f.read()."""
         with self._lock:
             if not self.storage_path.exists():
                 return {}
@@ -231,11 +240,18 @@ class MemoryContextAssembler:
         max_chars: int = 8000,
         ledger_summary_provider: Optional[Callable[[], str]] = None,
     ) -> None:
+        """Initialise a MemoryContextAssembler instance. Sets self.semantic_memory, self.max_chars, self.ledger_summary_provider.
+        Calls: SemanticMemory().
+        Parameters: semantic_memory (Optional[SemanticMemory]), default None; max_chars (int), default 8000; ledger_summary_provider (Optional[Callable[[], str]]), default None."""
         self.semantic_memory = semantic_memory or SemanticMemory()
         self.max_chars = max_chars
         self.ledger_summary_provider = ledger_summary_provider or get_ledger_summary
 
     def _resolve_ledger_summary(self) -> str:
+        """Resolve ledger summary — works through self.ledger_summary_provider().
+        Returns: ''; str(summary).strip() if summary else ''.
+        Side effects: logging.
+        Calls: self.ledger_summary_provider(), strip(), str()."""
         if self.ledger_summary_provider is None:
             return ""
         try:

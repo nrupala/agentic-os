@@ -15,6 +15,8 @@ class HttpGetTool(BaseTool):
     """Perform plain HTTP GET requests with size limits and timeouts."""
 
     def __init__(self) -> None:
+        """Initialise a HttpGetTool instance.
+        Calls: __init__(), super()."""
         super().__init__(
             name="http_get",
             description="Execute an HTTP GET request and retrieve the status, headers, and body.",
@@ -28,6 +30,11 @@ class HttpGetTool(BaseTool):
         max_bytes: int = 1000000,
         **kwargs: Any,
     ) -> ToolResult:
+        """Execute — works through urllib.parse.urlsplit().
+        Returns: ToolResult.fail("Parameter 'url' must be a non-empty string."); ToolResult.fail("Parameter 'timeout' must be a positive number."); ToolResult.fail("Parameter 'max_bytes' must be a non-negative integer.").
+        Side effects: an HTTP call.
+        Calls: urllib.parse.urlsplit(), urllib.request.Request(), ToolResult.fail(), parsed.scheme.lower(), isinstance().
+        Parameters: url (Optional[str]), default None; timeout (float), default 10.0; max_bytes (int), default 1000000; **kwargs (Any)."""
         if not url or not isinstance(url, str):
             return ToolResult.fail("Parameter 'url' must be a non-empty string.")
         if not isinstance(timeout, (int, float)) or timeout <= 0:
@@ -63,6 +70,8 @@ class HttpHeadTool(BaseTool):
     """Perform plain HTTP HEAD requests with timeouts."""
 
     def __init__(self) -> None:
+        """Initialise a HttpHeadTool instance.
+        Calls: __init__(), super()."""
         super().__init__(
             name="http_head",
             description="Execute an HTTP HEAD request and retrieve the status and headers.",
@@ -75,6 +84,11 @@ class HttpHeadTool(BaseTool):
         timeout: float = 10.0,
         **kwargs: Any,
     ) -> ToolResult:
+        """Execute — works through urllib.parse.urlsplit().
+        Returns: ToolResult.fail("Parameter 'url' must be a non-empty string."); ToolResult.fail("Parameter 'timeout' must be a positive number."); ToolResult.fail('Only HTTP and HTTPS URLs are supported.').
+        Side effects: an HTTP call.
+        Calls: urllib.parse.urlsplit(), urllib.request.Request(), ToolResult.fail(), parsed.scheme.lower(), isinstance().
+        Parameters: url (Optional[str]), default None; timeout (float), default 10.0; **kwargs (Any)."""
         if not url or not isinstance(url, str):
             return ToolResult.fail("Parameter 'url' must be a non-empty string.")
         if not isinstance(timeout, (int, float)) or timeout <= 0:
@@ -104,6 +118,8 @@ class UrlParseTool(BaseTool):
     """Parse a URL into its structural components and query parameters."""
 
     def __init__(self) -> None:
+        """Initialise a UrlParseTool instance.
+        Calls: __init__(), super()."""
         super().__init__(
             name="url_parse",
             description="Parse a URL into scheme, netloc, host, port, path, query, and fragment.",
@@ -111,6 +127,10 @@ class UrlParseTool(BaseTool):
         )
 
     def execute(self, url: Optional[str] = None, **kwargs: Any) -> ToolResult:
+        """Execute — works through ToolResult.fail().
+        Returns: ToolResult.fail("Parameter 'url' must be a string."); ToolResult.ok(result); ToolResult.fail(f'Failed to parse URL: {err}').
+        Calls: ToolResult.fail(), urllib.parse.urlsplit(), urllib.parse.parse_qs(), ToolResult.ok(), isinstance().
+        Parameters: url (Optional[str]), default None; **kwargs (Any)."""
         if url is None or not isinstance(url, str):
             return ToolResult.fail("Parameter 'url' must be a string.")
 
@@ -136,6 +156,8 @@ class UrlBuildTool(BaseTool):
     """Construct or modify a URL with updated paths and query parameters."""
 
     def __init__(self) -> None:
+        """Initialise a UrlBuildTool instance.
+        Calls: __init__(), super()."""
         super().__init__(
             name="url_build",
             description="Build or modify a URL by appending a path suffix and merging query parameters.",
@@ -149,6 +171,10 @@ class UrlBuildTool(BaseTool):
         path_suffix: Optional[str] = None,
         **kwargs: Any,
     ) -> ToolResult:
+        """Execute — works through ToolResult.fail().
+        Returns: ToolResult.fail("Parameter 'base' must be a non-empty string."); ToolResult.fail("Parameter 'params' must be a dictionary if provided."); ToolResult.fail("Parameter 'path_suffix' must be a string if provided.").
+        Calls: ToolResult.fail(), urllib.parse.urlsplit(), urllib.parse.urlunsplit(), ToolResult.ok(), isinstance().
+        Parameters: base (Optional[str]), default None; params (Optional[dict]), default None; path_suffix (Optional[str]), default None; **kwargs (Any)."""
         if not base or not isinstance(base, str):
             return ToolResult.fail("Parameter 'base' must be a non-empty string.")
         if params is not None and not isinstance(params, dict):
@@ -186,6 +212,8 @@ class DnsLookupTool(BaseTool):
     """Resolve hostnames to unique sorted IP addresses."""
 
     def __init__(self) -> None:
+        """Initialise a DnsLookupTool instance.
+        Calls: __init__(), super()."""
         super().__init__(
             name="dns_lookup",
             description="Resolve a hostname to a sorted list of unique IP addresses.",
@@ -193,6 +221,10 @@ class DnsLookupTool(BaseTool):
         )
 
     def execute(self, hostname: Optional[str] = None, **kwargs: Any) -> ToolResult:
+        """Execute — works through ToolResult.fail().
+        Returns: ToolResult.fail("Parameter 'hostname' must be a non-empty string."); ToolResult.ok(sorted(unique_ips)); ToolResult.fail(f"DNS lookup failed for '{hostname}': {err}").
+        Calls: ToolResult.fail(), socket.getaddrinfo(), set(), ToolResult.ok(), isinstance().
+        Parameters: hostname (Optional[str]), default None; **kwargs (Any)."""
         if not hostname or not isinstance(hostname, str):
             return ToolResult.fail("Parameter 'hostname' must be a non-empty string.")
 

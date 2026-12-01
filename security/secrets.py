@@ -21,6 +21,8 @@ class SecretsConfig:
     """Configuration for secrets management."""
     
     def __init__(self):
+        """Initialise a SecretsConfig instance. Sets self.secrets_dir, self.encryption_key_env, self.vault_enabled, self.vault_addr, self.vault_token.
+        Calls: os.getenv(), lower()."""
         self.secrets_dir = os.getenv("SECRETS_DIR", ".secrets")
         self.encryption_key_env = os.getenv("ENCRYPTION_KEY", "")
         self.vault_enabled = os.getenv("VAULT_ENABLED", "false").lower() == "true"
@@ -34,12 +36,18 @@ class SecretsManager:
     _instance: Optional['SecretsManager'] = None
     
     def __new__(cls):
+        """Create and return the SecretsManager instance handed back to the caller (the class-level construction hook).
+        Returns: cls._instance.
+        Calls: __new__(), super()."""
         if cls._instance is None:
             cls._instance = super().__new__(cls)
             cls._instance._initialized = False
         return cls._instance
     
     def __init__(self):
+        """Initialise a SecretsManager instance. Sets self.config, self._secrets_dir, self._initialized.
+        Side effects: logging.
+        Calls: SecretsConfig(), Path(), self._secrets_dir.exists(), self._secrets_dir.mkdir()."""
         if self._initialized:
             return
         

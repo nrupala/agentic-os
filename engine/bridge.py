@@ -82,6 +82,8 @@ class PlanContext:
     metadata: Dict[str, Any] = field(default_factory=dict)
     
     def to_dict(self) -> dict:
+        """To dict — returns {'goal': self.goal, 'request_type': self.request_type.val....
+        Returns: {'goal': self.goal, 'request_type': self.request_type.value, 'steps': self.steps, 'fi...."""
         return {
             "goal": self.goal,
             "request_type": self.request_type.value,
@@ -108,6 +110,8 @@ class OmegaContext:
     plan_context: Optional[PlanContext] = None
     
     def to_dict(self) -> dict:
+        """To dict — returns {'goal': self.goal, 'max_iterations': self.max_iterations....
+        Returns: {'goal': self.goal, 'max_iterations': self.max_iterations, 'patterns': self.patterns,...."""
         return {
             "goal": self.goal,
             "max_iterations": self.max_iterations,
@@ -135,6 +139,9 @@ class ExecutionState:
     errors: List[str] = field(default_factory=list)
     
     def to_dict(self) -> dict:
+        """To dict — returns {'state_id': self.state_id, 'plan_context': self.plan_con....
+        Returns: {'state_id': self.state_id, 'plan_context': self.plan_context.to_dict(), 'omega_conte....
+        Calls: self.plan_context.to_dict(), self.omega_context.to_dict()."""
         return {
             "state_id": self.state_id,
             "plan_context": self.plan_context.to_dict(),
@@ -167,6 +174,9 @@ class PlanToOmegaBridge:
     """
     
     def __init__(self, project_name: str = None):
+        """Initialise a PlanToOmegaBridge instance. Sets self.project_name, self.project_path, self.state_file, self.subsystems.
+        Calls: self._ensure_dirs(), self._init_subsystems(), os.getenv().
+        Parameters: project_name (str), default None."""
         self.project_name = project_name or os.getenv("PROJECT_NAME", "default")
         self.project_path = PROJECT_ROOT / "projects" / self.project_name
         self.state_file = self.project_path / "state" / "bridge_state.json"
@@ -738,6 +748,9 @@ def run_from_planner(goal: str, max_iterations: int = 50) -> ExecutionState:
 
 # CLI Entry Point
 def main():
+    """Main — works through argparse.ArgumentParser().
+    Side effects: file I/O.
+    Calls: argparse.ArgumentParser(), parser.add_argument(), parser.parse_args(), PlanToOmegaBridge(), bridge.close()."""
     import argparse
     
     parser = argparse.ArgumentParser(description="Plan → Omega Bridge")

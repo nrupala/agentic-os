@@ -94,6 +94,9 @@ class GitProvider:
     """Git operations provider with full version control capabilities."""
 
     def __init__(self, repo_path: Optional[str] = None):
+        """Initialise a GitProvider instance. Sets self.repo_path.
+        Calls: self._detect_user(), Path(), Path.cwd().
+        Parameters: repo_path (Optional[str]), default None."""
         self.repo_path = Path(repo_path) if repo_path else Path.cwd()
         self.user: Optional[GitUser] = None
         self._detect_user()

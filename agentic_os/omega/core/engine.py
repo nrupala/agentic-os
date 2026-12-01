@@ -38,6 +38,11 @@ class ActionDispatcher:
     """Executes validated external actions and system operations."""
 
     def execute_command(self, command: str, cwd: Optional[Path] = None) -> ActionResult:
+        """Execute command — works through time.time().
+        Returns: ActionResult(action_name='shell_command', payload={'command': command, 'cwd': str(cwd...; ActionResult(action_name='shell_command', payload={'command': command, 'cwd': str(cwd...; ActionResult(action_name='shell_command', payload={'command': command, 'cwd': str(cwd....
+        Side effects: a subprocess.
+        Calls: time.time(), subprocess.run(), ActionResult(), str().
+        Parameters: command (str); cwd (Optional[Path]), default None."""
         start_time = time.time()
         try:
             res = subprocess.run(
@@ -91,6 +96,10 @@ class OmegaForgeEngine:
         workspace_dir: Path,
         max_iterations: int = 10,
     ):
+        """Initialise a OmegaForgeEngine instance. Sets self.workspace_dir, self.state_file, self.ledger_file, self.ledger, self.dispatcher, self.state.
+        Side effects: logging.
+        Calls: resolve(), self.workspace_dir.mkdir(), SelfCorrectionLedger(), ActionDispatcher(), self.state_file.exists().
+        Parameters: session_id (str); objective (str); workspace_dir (Path); max_iterations (int), default 10."""
         self.workspace_dir = Path(workspace_dir).resolve()
         self.workspace_dir.mkdir(parents=True, exist_ok=True)
         self.state_file = self.workspace_dir / ".omega_state.json"
@@ -115,10 +124,17 @@ class OmegaForgeEngine:
             logger.info("Initialized new session %s", session_id)
 
     def _persist_state(self) -> None:
+        """Persist state — works through open().
+        Side effects: file I/O.
+        Calls: open(), json.dump(), self.state.to_dict()."""
         with open(self.state_file, "w", encoding="utf-8") as f:
             json.dump(self.state.to_dict(), f, indent=2)
 
     def _load_state(self) -> ForgeState:
+        """Load state — returns ForgeState.from_dict(json.load(f)).
+        Returns: ForgeState.from_dict(json.load(f)).
+        Side effects: file I/O.
+        Calls: open(), ForgeState.from_dict(), json.load()."""
         with open(self.state_file, "r", encoding="utf-8") as f:
             return ForgeState.from_dict(json.load(f))
 
@@ -228,6 +244,11 @@ class OmegaForgeEngine:
         action_executor: Callable[[ThoughtRecord], ActionResult],
         verifier_fn: Callable[[ThoughtRecord, ActionResult], VerificationRecord],
     ) -> StepStatus:
+        """Run until complete — returns self.state.status.
+        Returns: self.state.status.
+        Side effects: logging.
+        Calls: self.step(), self._persist_state().
+        Parameters: thought_fn (Callable[[ForgeState, SelfC...); action_executor (Callable[[ThoughtRecord], A...); verifier_fn (Callable[[ThoughtRecord, Ac...)."""
         while self.state.status not in (StepStatus.PASS, StepStatus.HALTED):
             status = self.step(thought_fn, action_executor, verifier_fn)
             if status == StepStatus.PASS:

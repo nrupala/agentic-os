@@ -29,6 +29,8 @@ from engine.state_manager import (
 
 class TestCheckpointStatus:
     def test_checkpoint_status_values(self):
+        """Test checkpoint status values — checks CheckpointStatus.ACTIVE.value == 'active'.
+        Asserts: CheckpointStatus.ACTIVE.value == 'active'; CheckpointStatus.COMPLETED.value == 'completed'; CheckpointStatus.FAILED.value == 'failed'."""
         assert CheckpointStatus.ACTIVE.value == "active"
         assert CheckpointStatus.COMPLETED.value == "completed"
         assert CheckpointStatus.FAILED.value == "failed"
@@ -37,6 +39,8 @@ class TestCheckpointStatus:
 
 class TestTaskState:
     def test_task_state_creation(self):
+        """Test task state creation — checks state.task_id == 'task-1'.
+        Asserts: state.task_id == 'task-1'; state.name == 'Test Task'; state.status == 'running'."""
         state = TaskState(
             task_id="task-1",
             name="Test Task",
@@ -48,6 +52,8 @@ class TestTaskState:
         assert state.progress == 0.0
 
     def test_task_state_with_result(self):
+        """Test task state with result.
+        Asserts: state.result == {'data': 'success'}."""
         state = TaskState(
             task_id="task-1",
             name="Test Task",
@@ -57,6 +63,8 @@ class TestTaskState:
         assert state.result == {"data": "success"}
 
     def test_task_state_with_error(self):
+        """Test task state with error.
+        Asserts: state.error == 'Something went wrong'."""
         state = TaskState(
             task_id="task-1",
             name="Test Task",
@@ -68,6 +76,8 @@ class TestTaskState:
 
 class TestCheckpoint:
     def test_checkpoint_creation(self):
+        """Test checkpoint creation — checks checkpoint.checkpoint_id == 'cp-1'.
+        Asserts: checkpoint.checkpoint_id == 'cp-1'; checkpoint.execution_id == 'exec-1'; checkpoint.status == CheckpointStatus.ACTIVE."""
         checkpoint = Checkpoint(
             checkpoint_id="cp-1",
             execution_id="exec-1",
@@ -80,6 +90,8 @@ class TestCheckpoint:
         assert checkpoint.tasks == {}
 
     def test_checkpoint_to_dict(self):
+        """Test checkpoint to dict — checks result['checkpoint_id'] == 'cp-1'.
+        Asserts: result['checkpoint_id'] == 'cp-1'; result['execution_id'] == 'exec-1'; result['status'] == 'active'."""
         checkpoint = Checkpoint(
             checkpoint_id="cp-1",
             execution_id="exec-1",
@@ -94,6 +106,8 @@ class TestCheckpoint:
         assert result["status"] == "active"
 
     def test_checkpoint_from_dict(self):
+        """Test checkpoint from dict — checks checkpoint.checkpoint_id == 'cp-1'.
+        Asserts: checkpoint.checkpoint_id == 'cp-1'; checkpoint.status == CheckpointStatus.COMPLETED."""
         data = {
             "checkpoint_id": "cp-1",
             "execution_id": "exec-1",
@@ -108,6 +122,8 @@ class TestCheckpoint:
         assert checkpoint.status == CheckpointStatus.COMPLETED
 
     def test_checkpoint_with_tasks(self):
+        """Test checkpoint with tasks — checks 'task-1' in result['tasks'].
+        Asserts: 'task-1' in result['tasks']."""
         task = TaskState(task_id="task-1", name="Task 1", status="completed")
         
         checkpoint = Checkpoint(
@@ -125,15 +141,24 @@ class TestCheckpoint:
 class TestCheckpointManager:
     @pytest.fixture
     def temp_dir(self):
+        """Pytest fixture: build and provide temp directory for the tests that request it.
+                Yields: tmpdir.
+        Context: TestCheckpointManager in tests/unit/test_state_manager.py. First step: tmpdir = tempfile.mkdtemp()."""
         tmpdir = tempfile.mkdtemp()
         yield tmpdir
         shutil.rmtree(tmpdir, ignore_errors=True)
 
     def test_manager_creation(self, temp_dir):
+        """Test manager creation — checks manager.storage_path == Path(temp_dir).
+        Asserts: manager.storage_path == Path(temp_dir).
+        Parameters: temp_dir."""
         manager = CheckpointManager(storage_path=temp_dir)
         assert manager.storage_path == Path(temp_dir)
 
     def test_start_execution(self, temp_dir):
+        """Test start execution — checks checkpoint_id is not None.
+        Asserts: checkpoint_id is not None; manager._current_checkpoint is not None; manager._execution_id == 'exec-1'.
+        Parameters: temp_dir."""
         manager = CheckpointManager(storage_path=temp_dir)
         checkpoint_id = manager.start_execution("exec-1")
         
@@ -142,6 +167,9 @@ class TestCheckpointManager:
         assert manager._execution_id == "exec-1"
 
     def test_update_task_new(self, temp_dir):
+        """Test update task new — checks 'task-1' in manager._tasks.
+        Asserts: 'task-1' in manager._tasks; manager._tasks['task-1'].name == 'Task 1'; manager._tasks['task-1'].status == 'running'.
+        Parameters: temp_dir."""
         manager = CheckpointManager(storage_path=temp_dir)
         manager.start_execution("exec-1")
         
@@ -156,6 +184,9 @@ class TestCheckpointManager:
         assert manager._tasks["task-1"].status == "running"
 
     def test_update_task_existing(self, temp_dir):
+        """Test update task existing — checks manager._tasks['task-1'].status == 'completed'.
+        Asserts: manager._tasks['task-1'].status == 'completed'; manager._tasks['task-1'].result == 'success'.
+        Parameters: temp_dir."""
         manager = CheckpointManager(storage_path=temp_dir)
         manager.start_execution("exec-1")
         
@@ -166,6 +197,9 @@ class TestCheckpointManager:
         assert manager._tasks["task-1"].result == "success"
 
     def test_update_memory_state(self, temp_dir):
+        """Test update memory state — checks manager._memory_state['counter'] == 42.
+        Asserts: manager._memory_state['counter'] == 42; manager._memory_state['data'] == {'key': 'value'}.
+        Parameters: temp_dir."""
         manager = CheckpointManager(storage_path=temp_dir)
         manager.start_execution("exec-1")
         
@@ -176,6 +210,9 @@ class TestCheckpointManager:
         assert manager._memory_state["data"] == {"key": "value"}
 
     def test_update_engine_state(self, temp_dir):
+        """Test update engine state — checks manager._engine_state['mode'] == 'parallel'.
+        Asserts: manager._engine_state['mode'] == 'parallel'.
+        Parameters: temp_dir."""
         manager = CheckpointManager(storage_path=temp_dir)
         manager.start_execution("exec-1")
         
@@ -185,6 +222,11 @@ class TestCheckpointManager:
 
     @pytest.mark.asyncio
     async def test_save_checkpoint(self, temp_dir):
+        """Test save checkpoint — checks saved_id is not None.
+        Asserts: saved_id is not None; checkpoint_file.exists(); data['checkpoint_id'] == saved_id.
+        Side effects: file I/O.
+        Parameters: temp_dir.
+        Runs as a coroutine (async)."""
         manager = CheckpointManager(storage_path=temp_dir)
         manager.start_execution("exec-1")
         
@@ -205,6 +247,10 @@ class TestCheckpointManager:
 
     @pytest.mark.asyncio
     async def test_save_creates_binary_file(self, temp_dir):
+        """Test save creates binary file.
+        Asserts: binary_file.exists().
+        Parameters: temp_dir.
+        Runs as a coroutine (async)."""
         manager = CheckpointManager(storage_path=temp_dir)
         manager.start_execution("exec-1")
         
@@ -217,6 +263,10 @@ class TestCheckpointManager:
 
     @pytest.mark.asyncio
     async def test_complete_checkpoint(self, temp_dir):
+        """Test complete checkpoint — checks manager._current_checkpoint.status == CheckpointStatus.CO....
+        Asserts: manager._current_checkpoint.status == CheckpointStatus.COMPLETED.
+        Parameters: temp_dir.
+        Runs as a coroutine (async)."""
         manager = CheckpointManager(storage_path=temp_dir)
         manager.start_execution("exec-1")
         
@@ -226,6 +276,10 @@ class TestCheckpointManager:
 
     @pytest.mark.asyncio
     async def test_complete_with_status(self, temp_dir):
+        """Test complete with status — checks manager._current_checkpoint.status == CheckpointStatus.FA....
+        Asserts: manager._current_checkpoint.status == CheckpointStatus.FAILED.
+        Parameters: temp_dir.
+        Runs as a coroutine (async)."""
         manager = CheckpointManager(storage_path=temp_dir)
         manager.start_execution("exec-1")
         
@@ -235,6 +289,10 @@ class TestCheckpointManager:
 
     @pytest.mark.asyncio
     async def test_resume_checkpoint(self, temp_dir):
+        """Test resume checkpoint — checks resumed.execution_id == 'exec-1'.
+        Asserts: resumed.execution_id == 'exec-1'; 'task-1' in resumed.tasks; resumed.tasks['task-1'].result == 'success'.
+        Parameters: temp_dir.
+        Runs as a coroutine (async)."""
         manager = CheckpointManager(storage_path=temp_dir)
         manager.start_execution("exec-1")
         
@@ -249,6 +307,10 @@ class TestCheckpointManager:
         assert resumed.tasks["task-1"].result == "success"
 
     def test_list_checkpoints(self, temp_dir):
+        """Test list checkpoints — checks len(checkpoints) >= 2.
+        Asserts: len(checkpoints) >= 2.
+        Side effects: a subprocess.
+        Parameters: temp_dir."""
         manager = CheckpointManager(storage_path=temp_dir)
         
         import asyncio
@@ -263,6 +325,11 @@ class TestCheckpointManager:
         assert len(checkpoints) >= 2
 
     def test_delete_checkpoint(self, temp_dir):
+        """Test delete checkpoint — returns await manager.save().
+        Asserts: not any((c['checkpoint_id'] == saved_id for c in checkpoints)).
+        Returns: await manager.save().
+        Side effects: a subprocess.
+        Parameters: temp_dir."""
         manager = CheckpointManager(storage_path=temp_dir)
         
         import asyncio
@@ -278,6 +345,9 @@ class TestCheckpointManager:
         assert not any(c["checkpoint_id"] == saved_id for c in checkpoints)
 
     def test_get_task(self, temp_dir):
+        """Test get task — checks task is not None.
+        Asserts: task is not None; task.name == 'Task 1'.
+        Parameters: temp_dir."""
         manager = CheckpointManager(storage_path=temp_dir)
         manager.start_execution("exec-1")
         manager.update_task("task-1", "Task 1", "completed")
@@ -287,6 +357,9 @@ class TestCheckpointManager:
         assert task.name == "Task 1"
 
     def test_get_nonexistent_task(self, temp_dir):
+        """Test get nonexistent task — checks task is None.
+        Asserts: task is None.
+        Parameters: temp_dir."""
         manager = CheckpointManager(storage_path=temp_dir)
         manager.start_execution("exec-1")
         
@@ -294,6 +367,9 @@ class TestCheckpointManager:
         assert task is None
 
     def test_get_memory_state(self, temp_dir):
+        """Test get memory state — checks value == 'value'.
+        Asserts: value == 'value'.
+        Parameters: temp_dir."""
         manager = CheckpointManager(storage_path=temp_dir)
         manager.start_execution("exec-1")
         manager.update_memory_state("key", "value")
@@ -302,6 +378,9 @@ class TestCheckpointManager:
         assert value == "value"
 
     def test_get_all_memory_state(self, temp_dir):
+        """Test get all memory state.
+        Asserts: all_state == {'key1': 'value1', 'key2': 'value2'}.
+        Parameters: temp_dir."""
         manager = CheckpointManager(storage_path=temp_dir)
         manager.start_execution("exec-1")
         manager.update_memory_state("key1", "value1")
@@ -311,6 +390,10 @@ class TestCheckpointManager:
         assert all_state == {"key1": "value1", "key2": "value2"}
 
     def test_max_checkpoints_enforcement(self, temp_dir):
+        """Test max checkpoints enforcement — checks len(checkpoints) <= 2.
+        Asserts: len(checkpoints) <= 2.
+        Side effects: a subprocess.
+        Parameters: temp_dir."""
         manager = CheckpointManager(storage_path=temp_dir, max_checkpoints=2)
         
         import asyncio
@@ -325,6 +408,10 @@ class TestCheckpointManager:
         assert len(checkpoints) <= 2
 
     def test_checkpoint_listener(self, temp_dir):
+        """Test checkpoint listener — checks len(listener_called) == 1.
+        Asserts: len(listener_called) == 1.
+        Side effects: a subprocess.
+        Parameters: temp_dir."""
         manager = CheckpointManager(storage_path=temp_dir)
         manager.start_execution("exec-1")
         
@@ -344,12 +431,20 @@ class TestCheckpointManager:
 class TestResumableExecutor:
     @pytest.fixture
     def temp_dir(self):
+        """Pytest fixture: build and provide temp directory for the tests that request it.
+                Yields: tmpdir.
+        Context: TestResumableExecutor in tests/unit/test_state_manager.py. First step: tmpdir = tempfile.mkdtemp()."""
         tmpdir = tempfile.mkdtemp()
         yield tmpdir
         shutil.rmtree(tmpdir, ignore_errors=True)
 
     @pytest.mark.asyncio
     async def test_execute_creates_checkpoint(self, temp_dir):
+        """Test execute creates checkpoint — returns f'Result for {task['id']}'.
+        Asserts: 'task-1' in results; manager._current_checkpoint is not None.
+        Returns: f'Result for {task['id']}'.
+        Parameters: temp_dir.
+        Runs as a coroutine (async)."""
         from engine.state_manager import CheckpointManager
         
         manager = CheckpointManager(storage_path=temp_dir)
@@ -367,6 +462,11 @@ class TestResumableExecutor:
 
     @pytest.mark.asyncio
     async def test_resume_skips_completed_tasks(self, temp_dir):
+        """Test resume skips completed tasks.
+        Asserts: 'task-1' in completed_tasks.
+        Returns: f'Result for {task['id']}'.
+        Parameters: temp_dir.
+        Runs as a coroutine (async)."""
         from engine.state_manager import CheckpointManager
         
         manager = CheckpointManager(storage_path=temp_dir)

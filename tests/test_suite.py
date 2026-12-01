@@ -17,6 +17,11 @@ RESULTS = {"total": 0, "passed": 0, "failed": 0, "skipped": 0, "tests": []}
 
 
 def run_cmd(cmd, timeout=30):
+    """Run command — works through subprocess.run().
+    Returns: (r.returncode, r.stdout, r.stderr); (-1, '', 'timeout').
+    Side effects: a subprocess.
+    Calls: subprocess.run().
+    Parameters: cmd; timeout, default 30."""
     try:
         r = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=timeout, cwd=PROJECT_ROOT)
         return r.returncode, r.stdout, r.stderr
@@ -24,6 +29,9 @@ def run_cmd(cmd, timeout=30):
         return -1, "", "timeout"
 
 def run_tests():
+    """Run tests — returns 0 if RESULTS['failed'] == 0 else 1.
+    Returns: 0 if RESULTS['failed'] == 0 else 1.
+    Calls: test_fn(), append(), str(), exists(), run_cmd()."""
     print(f"\n{BOLD}{BLUE}{'='*60}{RESET}\n{BOLD}{BLUE}PARADISE STACK TEST SUITE{RESET}\n{BOLD}{BLUE}{'='*60}{RESET}\n")
     
     tests = [

@@ -66,6 +66,8 @@ class TaskConsole:
     """
     
     def __init__(self):
+        """Initialise a TaskConsole instance. Sets self.agents, self.current_agent.
+        Calls: self._load_state()."""
         self.tasks: Dict[str, Task] = {}
         self.activities: List[Dict] = []
         self.agents = ["Architect", "Builder", "Guardian", "Learner", "Oracle"]

@@ -27,6 +27,8 @@ class TestGenerator:
     """Auto-generate pytest tests from Python source code."""
 
     def __init__(self, source_path: str):
+        """Initialise a TestGenerator instance. Sets self.source_path, self.source_code, self.tree, self.module_name.
+        Parameters: source_path (str)."""
         self.source_path = Path(source_path)
         self.source_code = self.source_path.read_text(encoding='utf-8')
         self.tree = ast.parse(self.source_code)

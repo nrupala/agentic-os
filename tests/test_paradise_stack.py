@@ -19,11 +19,14 @@ INTELLIGENCE_DIR = PROJECT_ROOT / "intelligence"
 
 class TestResults:
     def __init__(self):
+        """Initialise a TestResults instance. Sets self.passed, self.failed, self.errors."""
         self.passed = 0
         self.failed = 0
         self.errors = []
     
     def record(self, name, passed, error=None):
+        """Test record — works through self.errors.append().
+        Parameters: name; passed; error, default None."""
         if passed:
             self.passed += 1
             print(f"  [PASS] {name}")
@@ -35,6 +38,8 @@ class TestResults:
                 print(f"        Error: {error}")
     
     def summary(self):
+        """Test summary — returns self.failed == 0.
+        Returns: self.failed == 0."""
         total = self.passed + self.failed
         print(f"\n{'='*60}")
         print(f"Results: {self.passed}/{total} passed")

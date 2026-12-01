@@ -61,6 +61,8 @@ class AgentLoop:
     """
     
     def __init__(self):
+        """Initialise a AgentLoop instance. Sets self.state, self.loop_count, self.running, self.auto_mode.
+        Calls: self._load_knowledge()."""
         self.state = AgentState.IDLE
         self.thoughts: List[Thought] = []
         self.actions: List[Action] = []

@@ -52,6 +52,8 @@ class Indexer:
     """Background code indexer - scans and indexes codebase."""
     
     def __init__(self):
+        """Initialise a Indexer instance. Sets self.indexing.
+        Calls: defaultdict()."""
         self.index: Dict[str, Symbol] = {}
         self.files: Dict[str, CodeFile] = {}
         self.symbols_by_file: Dict[str, List[str]] = defaultdict(list)
@@ -237,6 +239,8 @@ class CodeGenerator:
     """Context-aware code generator."""
     
     def __init__(self, indexer: Indexer):
+        """Initialise a CodeGenerator instance. Sets self.indexer.
+        Parameters: indexer (Indexer)."""
         self.indexer = indexer
         self.cache: Dict[str, str] = {}
         
@@ -301,6 +305,9 @@ class BuildScheduler:
     """Non-blocking async build scheduler."""
     
     def __init__(self, indexer: Indexer, generator: CodeGenerator):
+        """Initialise a BuildScheduler instance. Sets self.indexer, self.generator.
+        Calls: asyncio.Queue(), set().
+        Parameters: indexer (Indexer); generator (CodeGenerator)."""
         self.indexer = indexer
         self.generator = generator
         self.builds: Dict[str, Dict] = {}
@@ -389,6 +396,10 @@ class BuildScheduler:
             self.running_builds.discard(build_id)
     
     def _get_ext(self, language: str) -> str:
+        """Get ext — returns {'.py': 'py', '.js': 'js', '.ts': 'ts', '.html': 'html'}.....
+        Returns: {'.py': 'py', '.js': 'js', '.ts': 'ts', '.html': 'html'}.get(language, 'txt').
+        Calls: get().
+        Parameters: language (str)."""
         return {".py": "py", ".js": "js", ".ts": "ts", ".html": "html"}.get(language, "txt")
     
     def get_build_status(self, build_id: str) -> Optional[Dict]:
@@ -403,6 +414,8 @@ class IntelliDaemon:
     """
     
     def __init__(self):
+        """Initialise a IntelliDaemon instance. Sets self.indexer, self.generator, self.scheduler, self.running, self.started_at.
+        Calls: Indexer(), CodeGenerator(), BuildScheduler(), time.time()."""
         self.indexer = Indexer()
         self.generator = CodeGenerator(self.indexer)
         self.scheduler = BuildScheduler(self.indexer, self.generator)
@@ -472,6 +485,9 @@ class IntelliDaemon:
 DAEMON = IntelliDaemon()
 
 async def main():
+    """Main — works through range().
+    Calls: range(), DAEMON.start(), DAEMON.complete(), DAEMON.build(), DAEMON.scheduler.get_build_status().
+    Runs as a coroutine (async)."""
     await DAEMON.start()
     
     print("\n--- Testing IntelliDaemon ---")

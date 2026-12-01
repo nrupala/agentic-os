@@ -131,6 +131,9 @@ def test_full_workflow():
         return False
 
 def main():
+    """Main — works through sum().
+    Returns: True; False.
+    Calls: sum(), len(), results.append(), test_fn()."""
     print("=" * 60)
     print("Paradise Stack - Integration Test")
     print("=" * 60)

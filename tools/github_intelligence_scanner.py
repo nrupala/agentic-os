@@ -49,10 +49,14 @@ INTELLIGENCE_DIR = Path("C:\\Users\\HomeUser\\Downloads\\agentic-OS\\intelligenc
 
 class GitHubIntelligenceScanner:
     def __init__(self):
+        """Initialise a GitHubIntelligenceScanner instance. Sets self.intelligence_dir.
+        Calls: self._ensure_directories()."""
         self.intelligence_dir = INTELLIGENCE_DIR
         self._ensure_directories()
         
     def _ensure_directories(self):
+        """Ensure directories — works through REPOSITORIES.values().
+        Calls: REPOSITORIES.values(), mkdir(), Path()."""
         for dir_path in REPOSITORIES.values():
             Path(dir_path).mkdir(parents=True, exist_ok=True)
     
@@ -338,6 +342,10 @@ class GitHubIntelligenceScanner:
 
 
 async def main():
+    """Main — returns report.
+    Returns: report.
+    Calls: GitHubIntelligenceScanner(), scanner.check_scan_needed(), scanner.generate_skills_index(), scanner.get_cached_intelligence(), scanner.run_monthly_scan().
+    Runs as a coroutine (async)."""
     scanner = GitHubIntelligenceScanner()
     
     if scanner.check_scan_needed():

@@ -44,6 +44,8 @@ class ScanResult:
 
     @property
     def severity_counts(self) -> Dict[str, int]:
+        """Severity counts — returns counts.
+        Returns: counts."""
         counts = {"LOW": 0, "MEDIUM": 0, "HIGH": 0, "CRITICAL": 0}
         for v in self.vulnerabilities:
             counts[v.severity.value] += 1
@@ -118,6 +120,9 @@ class SecurityScanner:
     }
 
     def __init__(self, project_path: Optional[str] = None):
+        """Initialise a SecurityScanner instance. Sets self.project_path.
+        Calls: Path(), Path.cwd().
+        Parameters: project_path (Optional[str]), default None."""
         self.project_path = Path(project_path) if project_path else Path.cwd()
         self.results: List[ScanResult] = []
         self.total_vulnerabilities: int = 0

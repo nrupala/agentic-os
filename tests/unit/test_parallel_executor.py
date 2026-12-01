@@ -27,6 +27,8 @@ from engine.parallel_executor import (
 
 class TestTaskStatus:
     def test_task_status_values(self):
+        """Test task status values — checks TaskStatus.PENDING.value == 'pending'.
+        Asserts: TaskStatus.PENDING.value == 'pending'; TaskStatus.RUNNING.value == 'running'; TaskStatus.COMPLETED.value == 'completed'."""
         assert TaskStatus.PENDING.value == "pending"
         assert TaskStatus.RUNNING.value == "running"
         assert TaskStatus.COMPLETED.value == "completed"
@@ -37,6 +39,8 @@ class TestTaskStatus:
 
 class TestTaskResult:
     def test_task_result_creation(self):
+        """Test task result creation — checks result.task_id == 'test-1'.
+        Asserts: result.task_id == 'test-1'; result.status == TaskStatus.COMPLETED; result.result == 'success'."""
         result = TaskResult(
             task_id="test-1",
             status=TaskStatus.COMPLETED,
@@ -49,6 +53,8 @@ class TestTaskResult:
         assert result.duration_ms == 100.5
 
     def test_task_result_with_error(self):
+        """Test task result with error.
+        Asserts: result.error == 'Something went wrong'."""
         result = TaskResult(
             task_id="test-1",
             status=TaskStatus.FAILED,
@@ -59,6 +65,9 @@ class TestTaskResult:
 
 class TestTask:
     def test_task_creation(self):
+        """Test task creation — returns 'result'.
+        Asserts: task.id == 'task-1'; task.name == 'Test Task'; task.status == TaskStatus.PENDING.
+        Returns: 'result'."""
         async def dummy_func():
             return "result"
         
@@ -73,6 +82,9 @@ class TestTask:
         assert task.dependencies == set()
 
     def test_task_with_dependencies(self):
+        """Test task with dependencies — returns 'result'.
+        Asserts: 'task-1' in task.dependencies; 'task-0' in task.dependencies.
+        Returns: 'result'."""
         async def dummy_func():
             return "result"
         
@@ -86,6 +98,9 @@ class TestTask:
         assert "task-0" in task.dependencies
 
     def test_task_hashable(self):
+        """Test task hashable — returns 'result'.
+        Asserts: len(task_set) == 2.
+        Returns: 'result'."""
         async def dummy_func():
             return "result"
         
@@ -98,10 +113,15 @@ class TestTask:
 
 class TestDependencyGraph:
     def test_graph_creation(self):
+        """Test graph creation — checks graph._tasks == {}.
+        Asserts: graph._tasks == {}."""
         graph = DependencyGraph()
         assert graph._tasks == {}
 
     def test_add_task(self):
+        """Test add task — returns 'result'.
+        Asserts: 'task-1' in graph._tasks; graph.get_task('task-1') == task.
+        Returns: 'result'."""
         graph = DependencyGraph()
         
         async def dummy_func():
@@ -114,6 +134,9 @@ class TestDependencyGraph:
         assert graph.get_task("task-1") == task
 
     def test_get_ready_tasks_no_dependencies(self):
+        """Test get ready tasks no dependencies.
+        Asserts: len(ready) == 1; ready[0].id == 'task-1'.
+        Returns: 'result'."""
         graph = DependencyGraph()
         
         async def dummy_func():
@@ -127,6 +150,9 @@ class TestDependencyGraph:
         assert ready[0].id == "task-1"
 
     def test_get_ready_tasks_with_dependencies_not_met(self):
+        """Test get ready tasks with dependencies not met.
+        Asserts: len(ready) == 1; ready[0].id == 'task-1'.
+        Returns: 'result'."""
         graph = DependencyGraph()
         
         async def dummy_func():
@@ -143,6 +169,9 @@ class TestDependencyGraph:
         assert ready[0].id == "task-1"
 
     def test_get_ready_tasks_with_dependencies_met(self):
+        """Test get ready tasks with dependencies met.
+        Asserts: len(ready) == 1; ready[0].id == 'task-2'.
+        Returns: 'result'."""
         graph = DependencyGraph()
         
         async def dummy_func():
@@ -161,6 +190,9 @@ class TestDependencyGraph:
         assert ready[0].id == "task-2"
 
     def test_is_complete_all_completed(self):
+        """Test is complete all completed.
+        Asserts: graph.is_complete() is True.
+        Returns: 'result'."""
         graph = DependencyGraph()
         
         async def dummy_func():
@@ -178,6 +210,9 @@ class TestDependencyGraph:
         assert graph.is_complete() is True
 
     def test_is_complete_pending_tasks(self):
+        """Test is complete pending tasks.
+        Asserts: graph.is_complete() is False.
+        Returns: 'result'."""
         graph = DependencyGraph()
         
         async def dummy_func():
@@ -194,6 +229,9 @@ class TestDependencyGraph:
         assert graph.is_complete() is False
 
     def test_get_execution_order(self):
+        """Test get execution order — returns 'result'.
+        Asserts: len(levels) == 3; levels[0] == ['task-1']; set(levels[1]) == {'task-2', 'task-3'}.
+        Returns: 'result'."""
         graph = DependencyGraph()
         
         async def dummy_func():
@@ -219,6 +257,8 @@ class TestDependencyGraph:
 
 class TestExecutionStats:
     def test_execution_stats_creation(self):
+        """Test execution stats creation — checks stats.total_tasks == 10.
+        Asserts: stats.total_tasks == 10; stats.completed == 8; stats.failed == 1."""
         stats = ExecutionStats(
             total_tasks=10,
             completed=8,
@@ -230,6 +270,8 @@ class TestExecutionStats:
         assert stats.failed == 1
 
     def test_execution_stats_to_dict(self):
+        """Test execution stats to dict.
+        Asserts: result['total_tasks'] == 5; result['completed'] == 5."""
         stats = ExecutionStats(total_tasks=5, completed=5)
         result = stats.to_dict()
         
@@ -239,11 +281,16 @@ class TestExecutionStats:
 
 class TestParallelExecutor:
     def test_executor_creation(self):
+        """Test executor creation — checks executor.max_workers == 4.
+        Asserts: executor.max_workers == 4; executor._running_tasks == {}."""
         executor = ParallelExecutor(max_workers=4)
         assert executor.max_workers == 4
         assert executor._running_tasks == {}
 
     def test_add_task(self):
+        """Test add task — returns 'result'.
+        Asserts: task_id is not None; executor._graph.get_task(task_id) is not None.
+        Returns: 'result'."""
         executor = ParallelExecutor()
         
         async def dummy_func():
@@ -254,6 +301,9 @@ class TestParallelExecutor:
         assert executor._graph.get_task(task_id) is not None
 
     def test_add_task_with_dependencies(self):
+        """Test add task with dependencies.
+        Asserts: id1 in task2.dependencies.
+        Returns: 'result'."""
         executor = ParallelExecutor()
         
         async def dummy_func():
@@ -267,6 +317,10 @@ class TestParallelExecutor:
 
     @pytest.mark.asyncio
     async def test_execute_single_task(self):
+        """Test execute single task — returns 'success'.
+        Asserts: len(results) == 1; result.status == TaskStatus.COMPLETED; result.result == 'success'.
+        Returns: 'success'.
+        Runs as a coroutine (async)."""
         executor = ParallelExecutor(max_workers=1)
         
         async def simple_task():
@@ -284,6 +338,10 @@ class TestParallelExecutor:
 
     @pytest.mark.asyncio
     async def test_execute_multiple_independent_tasks(self):
+        """Test execute multiple independent tasks.
+        Asserts: len(results) == 3; len(completed) == 3.
+        Returns: 'task1'; 'task2'; 'task3'.
+        Runs as a coroutine (async)."""
         executor = ParallelExecutor(max_workers=3)
         
         async def task1():
@@ -310,6 +368,10 @@ class TestParallelExecutor:
 
     @pytest.mark.asyncio
     async def test_execute_dependent_tasks(self):
+        """Test execute dependent tasks — checks task1_result is not None.
+        Asserts: task1_result is not None; task1_result.status == TaskStatus.COMPLETED; task1_result.result == 'task1_done'.
+        Returns: 'task1_done'; 'task2_done'.
+        Runs as a coroutine (async)."""
         executor = ParallelExecutor(max_workers=2)
         
         results_store = {}
@@ -339,6 +401,10 @@ class TestParallelExecutor:
 
     @pytest.mark.asyncio
     async def test_execute_handles_task_failure(self):
+        """Test execute handles task failure.
+        Asserts: result.status == TaskStatus.FAILED; 'Task failed' in result.error.
+        Raises: ValueError.
+        Runs as a coroutine (async)."""
         executor = ParallelExecutor(max_workers=1, continue_on_failure=True)
         
         async def failing_task():
@@ -354,6 +420,10 @@ class TestParallelExecutor:
 
     @pytest.mark.asyncio
     async def test_get_stats(self):
+        """Test get stats — returns 'success'.
+        Asserts: stats.total_tasks == 2; stats.completed == 2.
+        Returns: 'success'.
+        Runs as a coroutine (async)."""
         executor = ParallelExecutor(max_workers=1)
         
         async def simple_task():
@@ -372,6 +442,10 @@ class TestParallelExecutor:
 
     @pytest.mark.asyncio
     async def test_parallelism_limit(self):
+        """Test parallelism limit — returns 'done'.
+        Asserts: executor.get_stats().max_parallelism <= 2.
+        Returns: 'done'.
+        Runs as a coroutine (async)."""
         executor = ParallelExecutor(max_workers=2)
         
         start_time = asyncio.get_event_loop().time()
@@ -392,6 +466,9 @@ class TestParallelExecutor:
 
     @pytest.mark.asyncio
     async def test_cancel_all(self):
+        """Test cancel all — returns 'done'.
+        Returns: 'done'.
+        Runs as a coroutine (async)."""
         executor = ParallelExecutor(max_workers=2)
         
         async def long_task():
@@ -411,6 +488,10 @@ class TestParallelExecutor:
 
     @pytest.mark.asyncio
     async def test_task_callback(self):
+        """Test task callback — returns 'success'.
+        Asserts: len(callback_results) == 1; callback_results[0].result == 'success'.
+        Returns: 'success'.
+        Runs as a coroutine (async)."""
         executor = ParallelExecutor(max_workers=1)
         callback_results = []
         

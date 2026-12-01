@@ -56,22 +56,33 @@ class Task:
     created_at: datetime = field(default_factory=datetime.utcnow)
     
     def __hash__(self):
+        """Hash — the __hash__ special method of Task.
+        Returns: hash(self.id).
+        Calls: hash()."""
         return hash(self.id)
 
 
 class DependencyGraph:
     def __init__(self):
+        """Initialise a DependencyGraph instance.
+        Calls: defaultdict()."""
         self._tasks: Dict[str, Task] = {}
         self._dependents: Dict[str, Set[str]] = defaultdict(set)
         self._dependencies: Dict[str, Set[str]] = defaultdict(set)
     
     def add_task(self, task: Task):
+        """Add task — works through add().
+        Calls: add().
+        Parameters: task (Task)."""
         self._tasks[task.id] = task
         for dep_id in task.dependencies:
             self._dependents[dep_id].add(task.id)
             self._dependencies[task.id].add(dep_id)
     
     def get_ready_tasks(self) -> List[Task]:
+        """Get ready tasks — returns ready.
+        Returns: ready.
+        Calls: self._tasks.items(), all(), any(), ready.append()."""
         ready = []
         for task_id, task in self._tasks.items():
             if task.status != TaskStatus.PENDING:
@@ -96,18 +107,32 @@ class DependencyGraph:
         return ready
     
     def get_task(self, task_id: str) -> Optional[Task]:
+        """Get task — returns self._tasks.get(task_id).
+                Returns: self._tasks.get(task_id).
+                Calls: self._tasks.get().
+                Parameters: task_id (str).
+        Context: DependencyGraph in engine/parallel_executor.py. First step: return self._tasks.get(task_id)."""
         return self._tasks.get(task_id)
     
     def get_all_tasks(self) -> List[Task]:
+        """Get all tasks — returns list(self._tasks.values()).
+        Returns: list(self._tasks.values()).
+        Calls: list(), self._tasks.values()."""
         return list(self._tasks.values())
     
     def is_complete(self) -> bool:
+        """Is complete — returns all((t.status in (TaskStatus.COMPLETED, TaskStatus.FAILED....
+        Returns: all((t.status in (TaskStatus.COMPLETED, TaskStatus.FAILED, TaskStatus.DEPENDENCY_FAIL....
+        Calls: all(), self._tasks.values()."""
         return all(
             t.status in (TaskStatus.COMPLETED, TaskStatus.FAILED, TaskStatus.DEPENDENCY_FAILED, TaskStatus.CANCELLED)
             for t in self._tasks.values()
         )
     
     def get_execution_order(self) -> List[List[str]]:
+        """Get execution order — returns levels.
+        Returns: levels.
+        Calls: set(), self._tasks.keys(), levels.append(), completed.update(), remaining.difference_update()."""
         levels = []
         remaining = set(self._tasks.keys())
         completed = set()
@@ -141,6 +166,9 @@ class ExecutionStats:
     max_parallelism: int = 0
     
     def to_dict(self) -> Dict[str, Any]:
+        """To dict — returns {'total_tasks': self.total_tasks, 'completed': self.compl....
+        Returns: {'total_tasks': self.total_tasks, 'completed': self.completed, 'failed': self.failed,....
+        Calls: round()."""
         return {
             "total_tasks": self.total_tasks,
             "completed": self.completed,
@@ -160,6 +188,9 @@ class ParallelExecutor:
         stop_on_first_failure: bool = False,
         continue_on_failure: bool = True
     ):
+        """Initialise a ParallelExecutor instance. Sets self.max_workers, self.stop_on_first_failure, self.continue_on_failure, self._graph, self._lock, self._peak_parallelism.
+        Calls: DependencyGraph(), asyncio.Lock(), defaultdict().
+        Parameters: max_workers (int), default 4; stop_on_first_failure (bool), default False; continue_on_failure (bool), default True."""
         self.max_workers = max_workers
         self.stop_on_first_failure = stop_on_first_failure
         self.continue_on_failure = continue_on_failure
@@ -180,6 +211,10 @@ class ParallelExecutor:
         task_id: Optional[str] = None,
         **kwargs
     ) -> str:
+        """Add task — returns task_id.
+        Returns: task_id.
+        Calls: Task(), self._graph.add_task(), str(), uuid.uuid4(), set().
+        Parameters: name (str); func (Callable[..., Awaitable[Any]]); *args; dependencies (Optional[List[str]]), default None; task_id (Optional[str]), default None; **kwargs."""
         task_id = task_id or str(uuid.uuid4())
         
         task = Task(
@@ -195,9 +230,17 @@ class ParallelExecutor:
         return task_id
     
     def on_task_complete(self, task_id: str, callback: Callable[[TaskResult], None]):
+        """On task complete — works through append().
+        Calls: append().
+        Parameters: task_id (str); callback (Callable[[TaskResult], None])."""
         self._callbacks[task_id].append(callback)
     
     async def _execute_task(self, task: Task) -> TaskResult:
+        """Execute task — works through datetime.utcnow().
+        Returns: TaskResult(task_id=task.id, status=TaskStatus.COMPLETED, result=result, started_at=st...; TaskResult(task_id=task.id, status=TaskStatus.CANCELLED, error='Task was cancelled', ...; TaskResult(task_id=task.id, status=TaskStatus.FAILED, error=str(e), started_at=starte....
+        Calls: datetime.utcnow(), TaskResult(), task.func(), total_seconds(), str().
+        Parameters: task (Task).
+        Runs as a coroutine (async)."""
         started_at = datetime.utcnow()
         
         try:
@@ -245,6 +288,12 @@ class ParallelExecutor:
             )
     
     async def execute(self) -> Dict[str, TaskResult]:
+        """Execute — returns self._results.
+        Returns: self._results.
+        Updates instance state: self._start_time, self._results, self._peak_parallelism.
+        Side effects: logging.
+        Calls: time.perf_counter(), list(), self._graph.is_complete(), self._graph.get_ready_tasks(), self._running_tasks.items().
+        Runs as a coroutine (async)."""
         self._start_time = time.perf_counter()
         self._results = {}
         
@@ -326,6 +375,9 @@ class ParallelExecutor:
         return self._results
     
     def get_stats(self) -> ExecutionStats:
+        """Get stats — returns ExecutionStats(total_tasks=len(all_tasks), completed=len(....
+        Returns: ExecutionStats(total_tasks=len(all_tasks), completed=len(completed_tasks), failed=len....
+        Calls: self._graph.get_all_tasks(), self._results.values(), ExecutionStats(), len(), time.perf_counter()."""
         all_tasks = self._graph.get_all_tasks()
         completed_tasks = [t for t in all_tasks if t.status == TaskStatus.COMPLETED]
         failed_tasks = [t for t in all_tasks if t.status == TaskStatus.FAILED]
@@ -350,18 +402,30 @@ class ParallelExecutor:
         )
     
     def get_results(self) -> Dict[str, TaskResult]:
+        """Get results — returns self._results.
+        Returns: self._results."""
         return self._results
     
     def get_task_status(self, task_id: str) -> Optional[TaskStatus]:
+        """Get task status — returns task.status if task else None.
+        Returns: task.status if task else None.
+        Calls: self._graph.get_task().
+        Parameters: task_id (str)."""
         task = self._graph.get_task(task_id)
         return task.status if task else None
     
     def cancel_all(self):
+        """Cancel all — works through self._running_tasks.values().
+        Calls: self._running_tasks.values(), task.cancel()."""
         for task in self._running_tasks.values():
             task.cancel()
 
 
 async def create_task_dag() -> ParallelExecutor:
+    """Create task dag — works through ParallelExecutor().
+    Returns: executor; f'data from {name}'; f'processed {data}'.
+    Calls: ParallelExecutor(), executor.add_task(), executor.get_results(), asyncio.sleep(), list().
+    Runs as a coroutine (async)."""
     executor = ParallelExecutor(max_workers=4)
     
     async def fetch_data(name: str, delay: float):

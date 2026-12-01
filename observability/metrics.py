@@ -27,6 +27,8 @@ class MetricsConfig:
     """Configuration for Prometheus metrics."""
     
     def __init__(self):
+        """Initialise a MetricsConfig instance. Sets self.enabled, self.port, self.namespace, self.subsystem.
+        Calls: int(), os.getenv(), lower()."""
         self.enabled = os.getenv("METRICS_ENABLED", "true").lower() == "true"
         self.port = int(os.getenv("METRICS_PORT", "9090"))
         self.namespace = os.getenv("METRICS_NAMESPACE", "agenticos")
@@ -39,12 +41,17 @@ class Metrics:
     _instance: Optional['Metrics'] = None
     
     def __new__(cls):
+        """Create and return the Metrics instance handed back to the caller (the class-level construction hook).
+        Returns: cls._instance.
+        Calls: __new__(), super()."""
         if cls._instance is None:
             cls._instance = super().__new__(cls)
             cls._instance._initialized = False
         return cls._instance
     
     def __init__(self):
+        """Initialise a Metrics instance. Sets self.config, self._initialized.
+        Calls: MetricsConfig(), self._setup_metrics()."""
         if self._initialized:
             return
         

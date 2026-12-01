@@ -31,12 +31,18 @@ class MetaCoder:
     """
     
     def __init__(self):
+        """Initialise a MetaCoder instance. Sets self.solutions_file, self.cache_file.
+        Calls: self._load_solutions(), self._load_cache()."""
         self.solutions_file = OUTPUT_DIR / ".solutions.json"
         self.solutions: List[Solution] = self._load_solutions()
         self.cache_file = OUTPUT_DIR / ".code_cache.json"
         self.cache: Dict[str, str] = self._load_cache()
         
     def _load_solutions(self) -> List[Solution]:
+        """Load solutions — works through self.solutions_file.exists().
+                Returns: []; [Solution(**s) for s in data].
+                Calls: self.solutions_file.exists(), json.loads(), self.solutions_file.read_text(), Solution().
+        Context: MetaCoder in engine/meta_coder.py. First step: if self.solutions_file.exists(): try: data = json.loads(self.solutions."""
         if self.solutions_file.exists():
             try:
                 data = json.loads(self.solutions_file.read_text())
@@ -46,6 +52,9 @@ class MetaCoder:
         return []
     
     def _load_cache(self) -> Dict[str, str]:
+        """Load cache — works through self.cache_file.exists().
+        Returns: {}; json.loads(self.cache_file.read_text()).
+        Calls: self.cache_file.exists(), json.loads(), self.cache_file.read_text()."""
         if self.cache_file.exists():
             try:
                 return json.loads(self.cache_file.read_text())
@@ -54,10 +63,15 @@ class MetaCoder:
         return {}
     
     def _save_solutions(self):
+        """Save solutions — works through self.solutions_file.write_text().
+                Calls: self.solutions_file.write_text(), asdict(), json.dumps().
+        Context: MetaCoder in engine/meta_coder.py. First step: data = [asdict(s) for s in self.solutions[-100:]]."""
         data = [asdict(s) for s in self.solutions[-100:]]
         self.solutions_file.write_text(json.dumps(data, indent=2))
     
     def _save_cache(self):
+        """Save cache — works through self.cache_file.write_text().
+        Calls: self.cache_file.write_text(), json.dumps()."""
         self.cache_file.write_text(json.dumps(self.cache, indent=2))
     
     def remember_solution(self, task: str, code: str, files: List[str], success: bool):

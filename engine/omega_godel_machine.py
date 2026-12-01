@@ -101,6 +101,9 @@ class VersionControl:
     """Simple version control for code changes."""
     
     def __init__(self, storage_path: Path = None):
+        """Initialise a VersionControl instance. Sets self.storage_path, self.versions_file, self.versions.
+        Calls: self.storage_path.mkdir(), self._load_versions().
+        Parameters: storage_path (Path), default None."""
         self.storage_path = storage_path or (ENGINE_DIR / ".versions")
         self.storage_path.mkdir(parents=True, exist_ok=True)
         
@@ -108,6 +111,9 @@ class VersionControl:
         self.versions = self._load_versions()
 
     def _load_versions(self) -> Dict:
+        """Load versions — works through self.versions_file.exists().
+        Returns: {'versions': [], 'current': 'v1.0'}; json.loads(decrypted); json.loads(self.versions_file.read_text()).
+        Calls: self.versions_file.exists(), OmegaPhaseEncryptor(), self.versions_file.read_bytes(), enc.aesgcm.decrypt(), json.loads()."""
         if self.versions_file.exists():
             try:
                 from omega_phase_encryptor import OmegaPhaseEncryptor
@@ -124,6 +130,8 @@ class VersionControl:
         return {"versions": [], "current": "v1.0"}
 
     def _save_versions(self):
+        """Save versions — works through self.versions_file.write_text().
+        Calls: self.versions_file.write_text(), OmegaPhaseEncryptor(), enc.encrypt_string(), self.versions_file.write_bytes(), json.dumps()."""
         try:
             from omega_phase_encryptor import OmegaPhaseEncryptor
             enc = OmegaPhaseEncryptor("godel")
@@ -188,6 +196,9 @@ class GödelMachine:
     VERSION = "2.0.0"
     
     def __init__(self, project: str = "omega"):
+        """Initialise a GödelMachine instance. Sets self.project, self.db_path, self.validator, self.version_control, self.max_recursion, self.confidence_threshold.
+        Calls: SelfModificationValidator(), VersionControl(), self._init_storage(), self._load_patterns().
+        Parameters: project (str), default 'omega'."""
         self.project = project
         self.db_path = f"projects/{project}/state/omega_state.db"
         

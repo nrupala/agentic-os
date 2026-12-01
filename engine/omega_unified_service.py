@@ -84,6 +84,10 @@ class OmegaUnifiedService:
     VERSION = "2.0.0"
     
     def __init__(self, config: OmegaServiceConfig = None):
+        """Initialise a OmegaUnifiedService instance. Sets self.config, self.status, self.running, self.daemon, self.godel_machine, self.reproducible_builds, self.meta_learner, self.forge.
+        Side effects: logging.
+        Calls: ServiceStatus(), self._init_components(), OmegaServiceConfig(), isoformat(), datetime.now().
+        Parameters: config (OmegaServiceConfig), default None."""
         self.config = config or OmegaServiceConfig()
         
         self.status = ServiceStatus(

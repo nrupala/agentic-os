@@ -50,6 +50,9 @@ class StateSnapshot:
     """Temporal state for warm-start and recovery."""
     
     def __init__(self, project: str):
+        """Initialise a StateSnapshot instance. Sets self.project, self.snapshot_path, self.data.
+        Calls: Path(), self._load(), OmegaPhaseEncryptor().
+        Parameters: project (str)."""
         self.project = project
         self.snapshot_path = Path(f"projects/{project}/state_snapshot.json")
         self.data = self._load()
@@ -63,6 +66,9 @@ class StateSnapshot:
             HAS_ZK = False
     
     def _load(self) -> Dict:
+        """Load — works through self.snapshot_path.exists().
+        Returns: self._default(); json.loads(self.snapshot_path.read_text()); json.loads(decrypted).
+        Calls: self.snapshot_path.exists(), self._default(), self.snapshot_path.read_bytes(), json.loads(), _ENCRYPTOR.aesgcm.decrypt()."""
         if self.snapshot_path.exists():
             try:
                 data = self.snapshot_path.read_bytes()
@@ -78,6 +84,9 @@ class StateSnapshot:
         return self._default()
     
     def _default(self) -> Dict:
+        """Default — returns {'project': self.project, 'current_branch': 'main', 'recu....
+        Returns: {'project': self.project, 'current_branch': 'main', 'recursion_depth': 0, 'last_cogni....
+        Calls: isoformat(), datetime.now()."""
         return {
             "project": self.project,
             "current_branch": "main",
@@ -92,11 +101,16 @@ class StateSnapshot:
         }
     
     def update(self, **kwargs):
+        """Update — works through self.data.update().
+        Calls: self.data.update(), isoformat(), self.save(), datetime.now().
+        Parameters: **kwargs."""
         self.data.update(kwargs)
         self.data["updated_at"] = datetime.now().isoformat()
         self.save()
     
     def save(self):
+        """Save — works through self.snapshot_path.parent.mkdir().
+        Calls: self.snapshot_path.parent.mkdir(), self.snapshot_path.write_text(), json.dumps(), _ENCRYPTOR.encrypt_string(), self.snapshot_path.write_bytes()."""
         self.snapshot_path.parent.mkdir(parents=True, exist_ok=True)
         
         if HAS_ZK and _ENCRYPTOR:
@@ -110,13 +124,21 @@ class StateSnapshot:
         self.snapshot_path.write_text(json.dumps(self.data, indent=2))
     
     def compute_hash(self) -> str:
+        """Compute hash — returns hashlib.sha256(str(self.data).encode()).hexdigest()[:16].
+        Returns: hashlib.sha256(str(self.data).encode()).hexdigest()[:16].
+        Calls: hexdigest(), hashlib.sha256(), encode(), str()."""
         return hashlib.sha256(str(self.data).encode()).hexdigest()[:16]
     
     def increment_depth(self):
+        """Increment depth — works through self.save().
+        Calls: self.save(), self.data.get()."""
         self.data["recursion_depth"] = self.data.get("recursion_depth", 0) + 1
         self.save()
     
     def add_failure(self, error: str):
+        """Add failure — works through self.data.get().
+        Calls: self.data.get(), failures.append(), self.save(), len(), isoformat().
+        Parameters: error (str)."""
         failures = self.data.get("failure_patterns", [])
         if len(failures) > 20:
             failures = failures[-20:]
@@ -139,6 +161,9 @@ class OmegaForge:
     """
     
     def __init__(self, project: str = None):
+        """Initialise a OmegaForge instance. Sets self.project, self.db_path, self.conn, self.docker_available, self.project_dir, self.snapshot, self.meta.
+        Calls: os.makedirs(), sqlite3.connect(), self._init_db(), self._check_docker(), Path().
+        Parameters: project (str), default None."""
         self.project = project or os.getenv("PROJECT_NAME", "default")
         self.db_path = f"projects/{self.project}/state/omega_state.db"
         os.makedirs(os.path.dirname(self.db_path), exist_ok=True)
@@ -162,6 +187,8 @@ class OmegaForge:
             self.meta = None
     
     def _init_db(self):
+        """Init db — works through self.conn.cursor().
+        Calls: self.conn.cursor(), cursor.execute(), self.conn.commit()."""
         cursor = self.conn.cursor()
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS forge_state (
@@ -200,6 +227,10 @@ class OmegaForge:
         self.conn.commit()
     
     def _check_docker(self) -> bool:
+        """Check docker — works through subprocess.run().
+        Returns: result.returncode == 0; False.
+        Side effects: a subprocess.
+        Calls: subprocess.run()."""
         try:
             result = subprocess.run(
                 ["docker", "version"],
@@ -315,6 +346,11 @@ class OmegaForge:
         return self._local_verify(code)
     
     def _docker_verify(self, code: str) -> Tuple[bool, str]:
+        """Docker verify — works through code.replace().
+        Returns: (True, result.stdout); (False, f'EXECUTION_ERROR:\n{result.stderr[:500]}'); (False, 'TIMEOUT_ERROR: Code exceeded execution limit.').
+        Side effects: a subprocess.
+        Calls: code.replace(), subprocess.run(), int(), time.time(), str().
+        Parameters: code (str)."""
         container_name = f"omega_sandbox_{int(time.time())}"
         escaped_code = code.replace("'", "'\\''")
         
@@ -348,6 +384,11 @@ class OmegaForge:
             return False, f"SANDBOX_CRITICAL_FAILURE: {str(e)}"
     
     def _local_verify(self, code: str) -> Tuple[bool, str]:
+        """Local verify — works through temp_file.write_text().
+        Returns: (True, result.stdout); (False, f'EXECUTION_ERROR:\n{result.stderr[:500]}'); (False, 'TIMEOUT_ERROR: Code exceeded execution limit.').
+        Side effects: a subprocess.
+        Calls: temp_file.write_text(), subprocess.run(), temp_file.exists(), temp_file.unlink(), str().
+        Parameters: code (str)."""
         temp_file = self.project_dir / "omega_sandbox.py"
         temp_file.write_text(code)
         
@@ -459,6 +500,9 @@ class OmegaForge:
         )
     
     def _fallback_code(self, state: ForgeState) -> str:
+        """Fallback code — returns f'# OMEGA-CODE Generated\n# Goal: {state.goal}\n# Attempt....
+        Returns: f'# OMEGA-CODE Generated\n# Goal: {state.goal}\n# Attempt: {state.attempts + 1}\n\nim....
+        Parameters: state (ForgeState)."""
         return f'''# OMEGA-CODE Generated
 # Goal: {state.goal}
 # Attempt: {state.attempts + 1}
@@ -546,12 +590,17 @@ if __name__ == "__main__":
         return state
     
     def close(self):
+        """Close — works through self.conn.close().
+        Calls: self.conn.close(), self.meta.close()."""
         self.conn.close()
         if self.meta:
             self.meta.close()
 
 
 def main():
+    """Main — returns 0 if state.status == 'success' else 1.
+    Returns: 0 if state.status == 'success' else 1.
+    Calls: os.getenv(), OmegaForge(), forge.run_loop(), forge.close()."""
     project = os.getenv("PROJECT_NAME", "default")
     goal = os.getenv("GOAL", "Build a self-healing microservice with sub-millisecond latency.")
     

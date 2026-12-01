@@ -26,6 +26,8 @@ class FileHashTool(BaseTool):
     """Calculate the cryptographic hash of a file within the workspace."""
 
     def __init__(self) -> None:
+        """Initialise a FileHashTool instance.
+        Calls: __init__(), super()."""
         super().__init__(
             name="file_hash",
             description="Compute hex digest of a file using sha256, sha1, or md5.",
@@ -33,6 +35,11 @@ class FileHashTool(BaseTool):
         )
 
     def execute(self, path: str = "", workspace: str = "", algorithm: str = "sha256", **kwargs: Any) -> ToolResult:
+        """Execute — works through resolve().
+        Returns: ToolResult.fail('workspace is required'); ToolResult.fail('path is required'); ToolResult.fail(f'unsupported algorithm: {algorithm}').
+        Side effects: file I/O.
+        Calls: resolve(), _confined(), ToolResult.fail(), hashlib.new(), ToolResult.ok().
+        Parameters: path (str), default ''; workspace (str), default ''; algorithm (str), default 'sha256'; **kwargs (Any)."""
         if not workspace:
             return ToolResult.fail("workspace is required")
         if not path:
@@ -61,6 +68,8 @@ class DirTreeTool(BaseTool):
     """List directory tree structure confined to workspace up to a maximum depth."""
 
     def __init__(self) -> None:
+        """Initialise a DirTreeTool instance.
+        Calls: __init__(), super()."""
         super().__init__(
             name="dir_tree",
             description="List directory tree structure up to a maximum recursion depth.",
@@ -68,6 +77,10 @@ class DirTreeTool(BaseTool):
         )
 
     def execute(self, workspace: str = "", path: str = ".", max_depth: int = 3, **kwargs: Any) -> ToolResult:
+        """Execute — works through resolve().
+        Returns: ToolResult.fail('workspace is required'); ToolResult.fail('max_depth must be a non-negative integer'); ToolResult.fail('path escapes workspace').
+        Calls: resolve(), _confined(), ToolResult.fail(), target.exists(), target.is_dir().
+        Parameters: workspace (str), default ''; path (str), default '.'; max_depth (int), default 3; **kwargs (Any)."""
         if not workspace:
             return ToolResult.fail("workspace is required")
         if not isinstance(max_depth, int) or max_depth < 0:
@@ -111,6 +124,8 @@ class FileInfoTool(BaseTool):
     """Retrieve metadata about a file or directory within the workspace."""
 
     def __init__(self) -> None:
+        """Initialise a FileInfoTool instance.
+        Calls: __init__(), super()."""
         super().__init__(
             name="file_info",
             description="Get metadata including existence, type, size, and mtime.",
@@ -118,6 +133,10 @@ class FileInfoTool(BaseTool):
         )
 
     def execute(self, path: str = "", workspace: str = "", **kwargs: Any) -> ToolResult:
+        """Execute — works through resolve().
+        Returns: ToolResult.fail('workspace is required'); ToolResult.fail('path is required'); ToolResult.fail('path escapes workspace').
+        Calls: resolve(), _confined(), ToolResult.fail(), target.stat(), target.is_dir().
+        Parameters: path (str), default ''; workspace (str), default ''; **kwargs (Any)."""
         if not workspace:
             return ToolResult.fail("workspace is required")
         if not path:
@@ -163,6 +182,8 @@ class FindFilesTool(BaseTool):
     """Find files and directories matching a glob pattern within the workspace."""
 
     def __init__(self) -> None:
+        """Initialise a FindFilesTool instance.
+        Calls: __init__(), super()."""
         super().__init__(
             name="find_files",
             description="Find files and directories matching a glob pattern.",
@@ -170,6 +191,10 @@ class FindFilesTool(BaseTool):
         )
 
     def execute(self, pattern: str = "", workspace: str = "", **kwargs: Any) -> ToolResult:
+        """Execute — works through resolve().
+        Returns: ToolResult.fail('workspace is required'); ToolResult.fail('pattern is required'); ToolResult.fail('workspace does not exist or is not a directory').
+        Calls: resolve(), ToolResult.fail(), root.glob(), matches.sort(), ToolResult.ok().
+        Parameters: pattern (str), default ''; workspace (str), default ''; **kwargs (Any)."""
         if not workspace:
             return ToolResult.fail("workspace is required")
         if not pattern:
@@ -197,6 +222,8 @@ class DiskUsageTool(BaseTool):
     """Retrieve disk space statistics for a path within the workspace."""
 
     def __init__(self) -> None:
+        """Initialise a DiskUsageTool instance.
+        Calls: __init__(), super()."""
         super().__init__(
             name="disk_usage",
             description="Get disk usage statistics including total, used, and free bytes.",
@@ -204,6 +231,10 @@ class DiskUsageTool(BaseTool):
         )
 
     def execute(self, workspace: str = "", path: str = ".", **kwargs: Any) -> ToolResult:
+        """Execute — works through resolve().
+        Returns: ToolResult.fail('workspace is required'); ToolResult.fail('path escapes workspace'); ToolResult.fail('path does not exist').
+        Calls: resolve(), _confined(), ToolResult.fail(), target.exists(), shutil.disk_usage().
+        Parameters: workspace (str), default ''; path (str), default '.'; **kwargs (Any)."""
         if not workspace:
             return ToolResult.fail("workspace is required")
 
@@ -231,6 +262,8 @@ class EnvGetTool(BaseTool):
     """Get the value of an allowlisted environment variable."""
 
     def __init__(self) -> None:
+        """Initialise a EnvGetTool instance.
+        Calls: __init__(), super()."""
         super().__init__(
             name="env_get",
             description="Get the value of an allowlisted environment variable.",
@@ -238,6 +271,10 @@ class EnvGetTool(BaseTool):
         )
 
     def execute(self, name: str = "", **kwargs: Any) -> ToolResult:
+        """Execute — works through ToolResult.ok().
+        Returns: ToolResult.ok(os.environ.get(name)); ToolResult.fail('environment variable not allowlisted').
+        Calls: ToolResult.ok(), ToolResult.fail(), os.environ.get(), isinstance(), name.startswith().
+        Parameters: name (str), default ''; **kwargs (Any)."""
         if not isinstance(name, str) or not name:
             return ToolResult.fail("environment variable not allowlisted")
         allowed = {"PATH", "HOME", "USER", "LANG", "TZ", "OSTYPE"}
@@ -250,6 +287,8 @@ class ZipCreateTool(BaseTool):
     """Create a ZIP archive of confined workspace files."""
 
     def __init__(self) -> None:
+        """Initialise a ZipCreateTool instance.
+        Calls: __init__(), super()."""
         super().__init__(
             name="zip_create",
             description="Create a ZIP archive of confined workspace files.",
@@ -259,6 +298,10 @@ class ZipCreateTool(BaseTool):
     def execute(
         self, archive: str = "", files: list[str] | None = None, workspace: str = "", **kwargs: Any
     ) -> ToolResult:
+        """Execute — works through ToolResult.fail().
+        Returns: ToolResult.fail('invalid argument types'); ToolResult.ok({'archive': rel_archive, 'entries': entries}); ToolResult.fail('workspace directory does not exist').
+        Calls: ToolResult.fail(), resolve(), _confined(), target_archive.parent.mkdir(), str().
+        Parameters: archive (str), default ''; files (list[str] | None), default None; workspace (str), default ''; **kwargs (Any)."""
         if not isinstance(archive, str) or not isinstance(workspace, str) or not isinstance(files, list):
             return ToolResult.fail("invalid argument types")
         try:
@@ -303,6 +346,8 @@ class ZipListTool(BaseTool):
     """List entries stored in a ZIP archive."""
 
     def __init__(self) -> None:
+        """Initialise a ZipListTool instance.
+        Calls: __init__(), super()."""
         super().__init__(
             name="zip_list",
             description="List entries stored in a ZIP archive.",
@@ -310,6 +355,10 @@ class ZipListTool(BaseTool):
         )
 
     def execute(self, archive: str = "", workspace: str = "", **kwargs: Any) -> ToolResult:
+        """Execute — works through ToolResult.fail().
+        Returns: ToolResult.fail('invalid argument types'); ToolResult.fail('workspace directory does not exist'); ToolResult.fail('archive path escapes workspace').
+        Calls: ToolResult.fail(), resolve(), _confined(), isinstance(), root.is_dir().
+        Parameters: archive (str), default ''; workspace (str), default ''; **kwargs (Any)."""
         if not isinstance(archive, str) or not isinstance(workspace, str):
             return ToolResult.fail("invalid argument types")
         try:
@@ -331,6 +380,8 @@ class TarCreateTool(BaseTool):
     """Create an uncompressed TAR archive of confined workspace files."""
 
     def __init__(self) -> None:
+        """Initialise a TarCreateTool instance.
+        Calls: __init__(), super()."""
         super().__init__(
             name="tar_create",
             description="Create an uncompressed TAR archive of confined workspace files.",
@@ -340,6 +391,11 @@ class TarCreateTool(BaseTool):
     def execute(
         self, archive: str = "", files: list[str] | None = None, workspace: str = "", **kwargs: Any
     ) -> ToolResult:
+        """Execute — works through ToolResult.fail().
+        Returns: ToolResult.fail('invalid argument types'); ToolResult.ok({'archive': rel_archive, 'entries': entries}); ToolResult.fail('workspace directory does not exist').
+        Side effects: file I/O.
+        Calls: ToolResult.fail(), resolve(), _confined(), target_archive.parent.mkdir(), str().
+        Parameters: archive (str), default ''; files (list[str] | None), default None; workspace (str), default ''; **kwargs (Any)."""
         if not isinstance(archive, str) or not isinstance(workspace, str) or not isinstance(files, list):
             return ToolResult.fail("invalid argument types")
         try:

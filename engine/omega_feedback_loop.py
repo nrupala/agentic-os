@@ -101,6 +101,10 @@ class OmegaFeedbackLoop:
                  lsp_client,   # OmegaLSPClient instance
                  config: Optional[FeedbackLoopConfig] = None):
         
+        """Initialise a OmegaFeedbackLoop instance. Sets self.shell, self.lsp, self.config, self.current_iteration, self._current_state, self._encryptor, self._handoff.
+        Side effects: logging.
+        Calls: FeedbackLoopConfig(), OmegaPhaseEncryptor(), ZeroKnowledgeHandoff().
+        Parameters: shell_tools; lsp_client; config (Optional[FeedbackLoopConfig]), default None."""
         self.shell = shell_tools
         self.lsp = lsp_client
         self.config = config or FeedbackLoopConfig()
@@ -471,6 +475,9 @@ class FileAwareFeedbackLoop(OmegaFeedbackLoop):
     """Feedback loop that uses repo map for smarter context."""
     
     def __init__(self, shell_tools, lsp_client, repo_map, config=None):
+        """Initialise a FileAwareFeedbackLoop instance. Sets self.repo_map.
+        Calls: __init__(), super().
+        Parameters: shell_tools; lsp_client; repo_map; config, default None."""
         super().__init__(shell_tools, lsp_client, config)
         self.repo_map = repo_map
     

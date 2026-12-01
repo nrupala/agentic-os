@@ -83,6 +83,8 @@ class AutonomousAgent:
     COOLDOWN = 1
     
     def __init__(self):
+        """Initialise a AutonomousAgent instance. Sets self.conn, self.docker_available.
+        Calls: sqlite3.connect(), self._init_state_db(), self._check_docker(), str()."""
         self.attempts: List[AttemptResult] = []
         self.roadmap: Optional[Roadmap] = None
         self.spec: Optional[Spec] = None

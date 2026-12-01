@@ -12,6 +12,8 @@ from agentic_os.omega.core.state import InvariantViolation
 
 
 def test_signature_stability_and_uniqueness():
+    """Test signature stability and uniqueness.
+    Asserts: isinstance(sig1_a, str); len(sig1_a) == 12; sig1_a == sig1_b."""
     ledger = SelfCorrectionLedger()
     action = "bash"
     payload1 = {"command": "pytest"}
@@ -28,6 +30,8 @@ def test_signature_stability_and_uniqueness():
 
 
 def test_failure_counting():
+    """Test failure counting — checks ledger.get_action_failure_count(sig) == 1.
+    Asserts: ledger.get_action_failure_count(sig) == 1; ledger.get_action_failure_count(sig) == 2."""
     ledger = SelfCorrectionLedger()
     sig = ledger.record_failure(
         iteration=1,
@@ -51,6 +55,9 @@ def test_failure_counting():
 
 
 def test_persistence_across_instances(tmp_path: Path):
+    """Test persistence across instances — checks ledger1.get_action_failure_count(sig) == 1.
+    Asserts: ledger1.get_action_failure_count(sig) == 1; ledger2.get_action_failure_count(sig) == 1; ledger2.get_action_failure_count(sig) == 2.
+    Parameters: tmp_path (Path)."""
     ledger_file = tmp_path / "ledger.json"
 
     ledger1 = SelfCorrectionLedger(ledger_file=ledger_file)
@@ -77,6 +84,8 @@ def test_persistence_across_instances(tmp_path: Path):
 
 
 def test_anti_loop_rule_enforcement():
+    """Test anti loop rule enforcement.
+    Expects pytest.raises(InvariantViolation)."""
     ledger = SelfCorrectionLedger()
     action = "deploy"
     payload = {"env": "prod"}

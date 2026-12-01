@@ -19,10 +19,18 @@ from agentic_os.omega.core.llm_verifier import create_verifier_provider
 
 
 def _resolve_workspace(args) -> Path:
+    """Resolve workspace — returns Path(getattr(args, 'workspace', '.') or '.').expanduser()....
+    Returns: Path(getattr(args, 'workspace', '.') or '.').expanduser().resolve().
+    Calls: resolve(), expanduser(), Path(), getattr().
+    Parameters: args."""
     return Path(getattr(args, "workspace", ".") or ".").expanduser().resolve()
 
 
 def _format_entry(entry) -> str:
+    """Format entry — returns formatted.
+    Returns: formatted.
+    Calls: entry.get(), join().
+    Parameters: entry."""
     formatted = f"{entry['key']} = {entry['value']}"
     if entry.get("tags"):
         formatted += f" [{', '.join(entry['tags'])}]"
@@ -30,6 +38,10 @@ def _format_entry(entry) -> str:
 
 
 def cmd_run(args) -> int:
+    """Command run — works through _resolve_workspace().
+    Returns: 0 if status == StepStatus.PASS else 1; 2; engine.dispatcher.execute_command(thought.proposed_action, cwd=workspace).
+    Calls: _resolve_workspace(), OmegaForgeEngine(), engine.run_until_complete(), os.environ.get(), create_thought_provider().
+    Parameters: args."""
     if not os.environ.get("GEMINI_API_KEY"):
         print(
             "Error: GEMINI_API_KEY is not set. Set the GEMINI_API_KEY environment variable to run the engine.",
@@ -62,6 +74,10 @@ def cmd_run(args) -> int:
 
 
 def cmd_ledger(args) -> int:
+    """Command ledger — returns 0.
+    Returns: 0.
+    Calls: _resolve_workspace(), SelfCorrectionLedger(), format_ledger_markdown(), summarize_ledger_entries().
+    Parameters: args."""
     workspace = _resolve_workspace(args)
     ledger = SelfCorrectionLedger(ledger_file=workspace / ".omega_ledger.json")
     print(format_ledger_markdown(summarize_ledger_entries(ledger.entries)))
@@ -69,6 +85,10 @@ def cmd_ledger(args) -> int:
 
 
 def cmd_memory_list(args) -> int:
+    """Command memory list — returns 0.
+    Returns: 0.
+    Calls: SemanticMemory(), mem.all(), _resolve_workspace(), _format_entry().
+    Parameters: args."""
     mem = SemanticMemory(_resolve_workspace(args) / "semantic_memory.json")
     entries = mem.all()
     if not entries:
@@ -80,6 +100,10 @@ def cmd_memory_list(args) -> int:
 
 
 def cmd_memory_get(args) -> int:
+    """Command memory get — works through SemanticMemory().
+    Returns: 0; 1.
+    Calls: SemanticMemory(), mem.get(), _format_entry(), _resolve_workspace().
+    Parameters: args."""
     mem = SemanticMemory(_resolve_workspace(args) / "semantic_memory.json")
     entry = mem.get(args.key)
     if entry is None:
@@ -90,6 +114,10 @@ def cmd_memory_get(args) -> int:
 
 
 def cmd_memory_put(args) -> int:
+    """Command memory put — returns 0.
+    Returns: 0.
+    Calls: SemanticMemory(), mem.put(), _resolve_workspace(), t.strip(), args.tags.split().
+    Parameters: args."""
     mem = SemanticMemory(_resolve_workspace(args) / "semantic_memory.json")
     tags = [t.strip() for t in args.tags.split(",") if t.strip()] if args.tags else None
     mem.put(args.key, args.value, tags=tags)
@@ -98,6 +126,10 @@ def cmd_memory_put(args) -> int:
 
 
 def cmd_memory_search(args) -> int:
+    """Command memory search — returns 0.
+    Returns: 0.
+    Calls: SemanticMemory(), mem.search(), _resolve_workspace(), _format_entry().
+    Parameters: args."""
     mem = SemanticMemory(_resolve_workspace(args) / "semantic_memory.json")
     results = mem.search(args.query)
     if not results:
@@ -109,6 +141,9 @@ def cmd_memory_search(args) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    """Build parser — returns parser.
+    Returns: parser.
+    Calls: argparse.ArgumentParser(), parser.add_argument(), parser.add_subparsers(), sub.add_parser(), run_parser.add_argument()."""
     parser = argparse.ArgumentParser(
         prog="omega",
         description="Omegacode command line interface",
@@ -156,6 +191,10 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv=None) -> int:
+    """Main — returns args.func(args).
+    Returns: args.func(args).
+    Calls: build_parser(), parser.parse_args(), args.func().
+    Parameters: argv, default None."""
     parser = build_parser()
     args = parser.parse_args(argv)
     return args.func(args)

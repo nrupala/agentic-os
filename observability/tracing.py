@@ -31,6 +31,8 @@ class TracingConfig:
     """Configuration for OpenTelemetry tracing."""
     
     def __init__(self):
+        """Initialise a TracingConfig instance. Sets self.service_name, self.exporter_endpoint, self.export_interval, self.enabled.
+        Calls: os.getenv(), int(), lower()."""
         self.service_name = os.getenv("OTEL_SERVICE_NAME", "agentic-os")
         self.exporter_endpoint = os.getenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://localhost:4317")
         self.export_interval = int(os.getenv("OTEL_EXPORT_INTERVAL_MS", "1000"))
@@ -44,12 +46,17 @@ class Tracing:
     _tracer: Optional[object] = None
     
     def __new__(cls):
+        """Create and return the Tracing instance handed back to the caller (the class-level construction hook).
+        Returns: cls._instance.
+        Calls: __new__(), super()."""
         if cls._instance is None:
             cls._instance = super().__new__(cls)
             cls._instance._initialized = False
         return cls._instance
     
     def __init__(self):
+        """Initialise a Tracing instance. Sets self.config, self._tracer, self._initialized.
+        Calls: TracingConfig(), self._setup_tracing()."""
         if self._initialized:
             return
         

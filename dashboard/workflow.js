@@ -105,6 +105,9 @@ let workflowState = {
     userSatisfied: false,
 };
 
+/**
+ * Render the workflow step list into the page (number, agent tag with its colour class, description) and refresh the cognitive panel.
+ */
 function initWorkflow() {
     const workflowList = document.getElementById('workflow-list');
     if (!workflowList) return;
@@ -120,6 +123,9 @@ function initWorkflow() {
     updateCognitiveDisplay();
 }
 
+/**
+ * Map an agent name (COGNITION, PLANNER, AIDER and the rest) to the CSS colour class used for its tag; an unknown agent maps to an empty value.
+ */
 function getAgentColor(agent) {
     const colors = {
         'COGNITION': 'cognition',
@@ -136,6 +142,9 @@ function getAgentColor(agent) {
     return colors[agent] || '';
 }
 
+/**
+ * Append a coloured line holding the given message to the terminal output element and scroll it to the bottom.
+ */
 async function logToTerminal(message, color = "#c9d1d9") {
     const terminal = document.getElementById('terminal-output');
     const line = document.createElement('div');
@@ -145,6 +154,9 @@ async function logToTerminal(message, color = "#c9d1d9") {
     terminal.scrollTop = terminal.scrollHeight;
 }
 
+/**
+ * POST a step command to the local execute endpoint (localhost:3001/execute), echo any output to the terminal (capped at 2000 chars), and return an object with success, output and exit code; on a fetch failure, log the error and return a failure object.
+ */
 async function executeStep(step, iteration = 0) {
     await logToTerminal(`\n[${step.agent}] ${step.action}...`, "#58a6ff");
     
@@ -171,6 +183,9 @@ async function executeStep(step, iteration = 0) {
     }
 }
 
+/**
+ * Probe whether OPENAI_API_KEY is set in the shell by running an echo command through the execute endpoint; return true only when the echoed output is non-empty and no longer holds the literal variable reference, and false on any error.
+ */
 async function checkApiKey() {
     try {
         const response = await fetch('http://localhost:3001/execute', {
@@ -185,6 +200,9 @@ async function checkApiKey() {
     }
 }
 
+/**
+ * Run one cognitive phase: log the phase banner, then execute the matching python3 module under /app/cognition named after the phase, and return the step result.
+ */
 async function runCognitivePhase(phase) {
     await logToTerminal(`\n🧠 [${phase.toUpperCase()}] Cognitive Phase`, "#a855f7");
     const result = await executeStep({
@@ -195,6 +213,9 @@ async function runCognitivePhase(phase) {
     return result;
 }
 
+/**
+ * Detect a stuck loop: when the last three recorded issues share one type, count a stuck event and log a warning; return true once the stuck count reaches the configured threshold, otherwise false.
+ */
 async function checkLoopDetection() {
     if (workflowState.issueHistory.length >= 3) {
         const recent = workflowState.issueHistory.slice(-3);
@@ -213,6 +234,9 @@ async function checkLoopDetection() {
     return false;
 }
 
+/**
+ * Run ruff over /app through the GUARDIAN step; when the output mentions an error, record a lint error and an issue in workflow state and return false; otherwise return true.
+ */
 async function runLintCheck() {
     const result = await executeStep({
         agent: "GUARDIAN",
@@ -228,6 +252,9 @@ async function runLintCheck() {
     return true;
 }
 
+/**
+ * Run the pytest suite in /app through the EXECUTOR step, save the result on workflow state, record a test error and an issue when the output reports FAILED or ERROR, and return whether the step succeeded.
+ */
 async function runTests() {
     const result = await executeStep({
         agent: "EXECUTOR",
@@ -246,6 +273,9 @@ async function runTests() {
     return result.success;
 }
 
+/**
+ * Hand the recorded errors to aider with a fix-all message, clear the error list, and return whether the fix step succeeded; with no recorded errors, return true at once.
+ */
 async function fixIssues() {
     if (workflowState.errors.length === 0) return true;
     
@@ -267,6 +297,9 @@ async function fixIssues() {
     return result.success;
 }
 
+/**
+ * Run the knowledge graph module through the KNOWLEDGE step and stamp the workflow state knowledge graph entry with the outcome and the current time.
+ */
 async function updateKnowledgeGraph(outcome) {
     await logToTerminal(`\n📚 [KNOWLEDGE] Updating knowledge graph...`, "#22d3ee");
     
@@ -282,6 +315,9 @@ async function updateKnowledgeGraph(outcome) {
     };
 }
 
+/**
+ * Re-render the cognitive panel with the current iteration count, error count, stuck count and issue history length from workflow state.
+ */
 function updateCognitiveDisplay() {
     const cognitivePanel = document.getElementById('cognitive-panel');
     if (!cognitivePanel) return;
@@ -306,6 +342,9 @@ function updateCognitiveDisplay() {
     `;
 }
 
+/**
+ * Drive the whole dashboard workflow from the prompt box: reset state, check the API key, run the init, meta-cognition and planning steps, then loop implement, validate, lint and test while fixing issues and watching for stuck loops, until checks pass or iterations run out; finish with a knowledge graph update and a terminal summary.
+ */
 async function startWorkflow() {
     const prompt = document.getElementById('prompt-input').value;
     if (!prompt) return alert("Enter a prompt first!");
@@ -440,6 +479,9 @@ async function startWorkflow() {
     await logToTerminal(`✅ User Satisfied: ${workflowState.userSatisfied ? 'YES' : 'PARTIAL'}\n`, workflowState.userSatisfied ? "#3fb950" : "#d29922");
 }
 
+/**
+ * Poll the three sense endpoints (Phoenix on 6006, Ollama on 11434, Langfuse on 3000) with no-cors fetches and mark each status dot online or offline.
+ */
 async function checkSenses() {
     const senses = [
         { id: "status-phoenix", url: "http://localhost:6006" },

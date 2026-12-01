@@ -30,6 +30,9 @@ class OmegaIntegrator:
     """
     
     def __init__(self, project: str):
+        """Initialise a OmegaIntegrator instance. Sets self.project, self.project_path, self.meta, self.self_dev, self.memory, self.evaluator, self.vault, self.access.
+        Calls: self._init_all_subsystems().
+        Parameters: project (str)."""
         self.project = project
         self.project_path = PROJECT_ROOT / "projects" / project
         

@@ -86,6 +86,8 @@ class PythonSyntaxCheckTool(BaseTool):
     """Checks Python source code syntax validity."""
 
     def __init__(self) -> None:
+        """Initialise a PythonSyntaxCheckTool instance.
+        Calls: __init__(), super()."""
         super().__init__(
             name="python_syntax_check",
             description="Checks Python code syntax and reports validity and line errors.",
@@ -93,6 +95,10 @@ class PythonSyntaxCheckTool(BaseTool):
         )
 
     def execute(self, code: Any = None, **kwargs: Any) -> ToolResult:
+        """Execute — works through isinstance().
+        Returns: ToolResult.fail("Parameter 'code' must be a string."); ToolResult.ok({'valid': True, 'error': None, 'line': None}); ToolResult.ok({'valid': False, 'error': str(exc), 'line': exc.lineno}).
+        Calls: isinstance(), ToolResult.fail(), ast.parse(), ToolResult.ok(), str().
+        Parameters: code (Any), default None; **kwargs (Any)."""
         if not isinstance(code, str):
             return ToolResult.fail("Parameter 'code' must be a string.")
         try:
@@ -108,6 +114,8 @@ class DiffTextsTool(BaseTool):
     """Generates unified diff between two text strings."""
 
     def __init__(self) -> None:
+        """Initialise a DiffTextsTool instance.
+        Calls: __init__(), super()."""
         super().__init__(
             name="diff_texts",
             description="Computes unified diff between two text strings.",
@@ -115,6 +123,10 @@ class DiffTextsTool(BaseTool):
         )
 
     def execute(self, a: Any = None, b: Any = None, **kwargs: Any) -> ToolResult:
+        """Execute — works through list().
+        Returns: ToolResult.ok(diff); ToolResult.fail("Parameters 'a' and 'b' must be strings.").
+        Calls: list(), ToolResult.ok(), ToolResult.fail(), difflib.unified_diff(), isinstance().
+        Parameters: a (Any), default None; b (Any), default None; **kwargs (Any)."""
         if not isinstance(a, str) or not isinstance(b, str):
             return ToolResult.fail("Parameters 'a' and 'b' must be strings.")
         diff = list(difflib.unified_diff(a.splitlines(), b.splitlines(), lineterm=""))
@@ -125,6 +137,8 @@ class SemverParseTool(BaseTool):
     """Parses semantic version strings into components."""
 
     def __init__(self) -> None:
+        """Initialise a SemverParseTool instance.
+        Calls: __init__(), super()."""
         super().__init__(
             name="semver_parse",
             description="Parses a SemVer string into major, minor, patch, prerelease, and build.",
@@ -132,6 +146,10 @@ class SemverParseTool(BaseTool):
         )
 
     def execute(self, version: Any = None, **kwargs: Any) -> ToolResult:
+        """Execute — works through _parse_semver().
+        Returns: ToolResult.ok(parsed); ToolResult.fail("Parameter 'version' must be a string."); ToolResult.fail(f'Invalid semantic version string: {version}').
+        Calls: _parse_semver(), ToolResult.ok(), isinstance(), ToolResult.fail().
+        Parameters: version (Any), default None; **kwargs (Any)."""
         if not isinstance(version, str):
             return ToolResult.fail("Parameter 'version' must be a string.")
         parsed = _parse_semver(version)
@@ -144,6 +162,8 @@ class SemverCompareTool(BaseTool):
     """Compares two semantic version strings according to precedence rules."""
 
     def __init__(self) -> None:
+        """Initialise a SemverCompareTool instance.
+        Calls: __init__(), super()."""
         super().__init__(
             name="semver_compare",
             description="Compares two SemVer strings and returns -1, 0, or 1 based on precedence.",
@@ -151,6 +171,10 @@ class SemverCompareTool(BaseTool):
         )
 
     def execute(self, a: Any = None, b: Any = None, **kwargs: Any) -> ToolResult:
+        """Execute — works through _parse_semver().
+        Returns: ToolResult.ok(_compare_semver(parsed_a, parsed_b)); ToolResult.fail("Parameters 'a' and 'b' must be strings."); ToolResult.fail(f'Invalid semantic version: {a}').
+        Calls: _parse_semver(), ToolResult.ok(), ToolResult.fail(), _compare_semver(), isinstance().
+        Parameters: a (Any), default None; b (Any), default None; **kwargs (Any)."""
         if not isinstance(a, str) or not isinstance(b, str):
             return ToolResult.fail("Parameters 'a' and 'b' must be strings.")
         parsed_a = _parse_semver(a)
@@ -166,6 +190,8 @@ class CronNextTool(BaseTool):
     """Calculates the next execution time for a 5-field cron expression."""
 
     def __init__(self) -> None:
+        """Initialise a CronNextTool instance.
+        Calls: __init__(), super()."""
         super().__init__(
             name="cron_next",
             description="Calculates the next matching datetime for a cron expression after a given ISO datetime.",
@@ -174,6 +200,11 @@ class CronNextTool(BaseTool):
 
     @staticmethod
     def _parse_field(field_str: str, min_val: int, max_val: int, is_dow: bool = False) -> set[int]:
+        """Parse field — returns values.
+        Returns: values.
+        Raises: ValueError.
+        Calls: set(), field_str.split(), range(), ValueError(), part.split().
+        Parameters: field_str (str); min_val (int); max_val (int); is_dow (bool), default False."""
         values: set[int] = set()
         parts = field_str.split(",")
         for part in parts:
@@ -222,6 +253,10 @@ class CronNextTool(BaseTool):
         return values
 
     def execute(self, expression: str = "", after: str = "", **kwargs: Any) -> ToolResult:
+        """Execute — works through split().
+        Returns: ToolResult.fail('No matching datetime within 366 days'); ToolResult.fail('Missing or invalid cron expression'); ToolResult.fail('Missing or invalid after timestamp').
+        Calls: split(), range(), ToolResult.fail(), datetime.fromisoformat(), len().
+        Parameters: expression (str), default ''; after (str), default ''; **kwargs (Any)."""
         if not isinstance(expression, str) or not expression.strip():
             return ToolResult.fail("Missing or invalid cron expression")
         if not isinstance(after, str) or not after.strip():
@@ -274,6 +309,8 @@ class MarkdownHeadingsTool(BaseTool):
     """Extract ATX headings from markdown text."""
 
     def __init__(self) -> None:
+        """Initialise a MarkdownHeadingsTool instance.
+        Calls: __init__(), super()."""
         super().__init__(
             name="markdown_headings",
             description="Extract ATX headings from markdown text outside code blocks.",
@@ -281,6 +318,10 @@ class MarkdownHeadingsTool(BaseTool):
         )
 
     def execute(self, text: str = None, **kwargs: Any) -> ToolResult:
+        """Execute — works through text.splitlines().
+        Returns: ToolResult.ok(headings); ToolResult.fail("Parameter 'text' must be a string").
+        Calls: text.splitlines(), ToolResult.ok(), isinstance(), ToolResult.fail(), line.startswith().
+        Parameters: text (str), default None; **kwargs (Any)."""
         if not isinstance(text, str):
             return ToolResult.fail("Parameter 'text' must be a string")
         headings: list[dict[str, Any]] = []
@@ -303,6 +344,8 @@ class IniParseTool(BaseTool):
     """Parse INI-formatted text into a nested dictionary."""
 
     def __init__(self) -> None:
+        """Initialise a IniParseTool instance.
+        Calls: __init__(), super()."""
         super().__init__(
             name="ini_parse",
             description="Parse INI-formatted text into a nested dictionary.",
@@ -310,6 +353,10 @@ class IniParseTool(BaseTool):
         )
 
     def execute(self, text: Any = None, **kwargs: Any) -> ToolResult:
+        """Execute — works through isinstance().
+        Returns: ToolResult.fail("Parameter 'text' must be a string"); ToolResult.ok(result); ToolResult.fail(f'INI parse error: {exc}').
+        Calls: isinstance(), ToolResult.fail(), configparser.ConfigParser(), parser.read_string(), parser.sections().
+        Parameters: text (Any), default None; **kwargs (Any)."""
         if not isinstance(text, str):
             return ToolResult.fail("Parameter 'text' must be a string")
         try:
@@ -329,6 +376,8 @@ class LineSortTool(BaseTool):
     """Sort lines of text in ascending or descending order."""
 
     def __init__(self) -> None:
+        """Initialise a LineSortTool instance.
+        Calls: __init__(), super()."""
         super().__init__(
             name="line_sort",
             description="Sort lines of text in ascending or descending order.",
@@ -336,6 +385,10 @@ class LineSortTool(BaseTool):
         )
 
     def execute(self, text: Any = None, reverse: bool = False, **kwargs: Any) -> ToolResult:
+        """Execute — works through isinstance().
+        Returns: ToolResult.fail("Parameter 'text' must be a string"); ToolResult.fail("Parameter 'reverse' must be a boolean"); ToolResult.ok('\n'.join(sorted_lines)).
+        Calls: isinstance(), ToolResult.fail(), sorted(), ToolResult.ok(), text.splitlines().
+        Parameters: text (Any), default None; reverse (bool), default False; **kwargs (Any)."""
         if not isinstance(text, str):
             return ToolResult.fail("Parameter 'text' must be a string")
         if not isinstance(reverse, bool):
